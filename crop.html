@@ -131,6 +131,11 @@
     .chat-item .go { color: var(--muted-2); font-size: 1rem; opacity: 0; transition: opacity 0.1s; }
     .chat-item:hover .go { opacity: 1; }
     .empty { color: var(--muted); font-size: 0.85rem; padding: 1.4rem; text-align: center; }
+    /* Oturum yok / izin gerekiyor uyarısı da .empty içinde yaşıyor: başlık
+       --muted yüzünden okunmuyordu, ipucu satırı da metne yapışıyordu. */
+    .empty b { color: var(--text); }
+    .empty .act { margin-top: 0.7rem; }
+    .empty small { display: block; margin-top: 0.6rem; opacity: 0.85; line-height: 1.5; }
 
     /* tam ekran (lightbox) */
     .lightbox { position: fixed; inset: 0; background: rgba(4,6,9,0.93); display: none; align-items: center; justify-content: center; z-index: 80; cursor: zoom-out; padding: 2rem; }

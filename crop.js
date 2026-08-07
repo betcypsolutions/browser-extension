@@ -27,12 +27,33 @@ function flashBtn(btn, text) {
   setTimeout(() => { btn.textContent = orig; }, 1400);
 }
 
-function showToast(kind, html, withClose) {
+// Overlay'deki kapatma düğmesinin ne yapacağı.
+// Eskiden HER zaman window.close() idi. Kurtarılabilir bir hatada (oturum yok,
+// gönderim başarısız) overlay ekranı kapladığı için tek tıklanabilir düğme oydu
+// ve ekran görüntüsünü çöpe atıyordu — altındaki "İndir"e erişmenin yolu yoktu.
+// Artık varsayılan editöre DÖNMEK; pencere yalnızca kurtarılacak içerik
+// kalmadığında kapanır.
+const CLOSE_NONE = 0;     // düğme yok — akış kendi kapanır (ilerleme/başarı)
+const CLOSE_DISMISS = 1;  // overlay kalkar, editör olduğu yerden devam eder
+const CLOSE_WINDOW = 2;   // pencereyi kapat — geri dönülecek içerik yok
+
+function hideOverlay() {
+  $('overlay').classList.remove('show');
+}
+
+function showToast(kind, html, closeMode) {
   const t = $('toast');
+  // Eski çağrı biçimi `true` DISMISS sayılır: gözden kaçan bir çağrı düğmesiz
+  // kalsaydı overlay hiç kapanmaz, kullanıcı ekranda kilitlenirdi.
+  const mode = closeMode === true ? CLOSE_DISMISS : (closeMode || CLOSE_NONE);
+  const label = mode === CLOSE_WINDOW ? 'Kapat' : '← Geri dön';
   t.className = 'toast ' + (kind || '');
-  t.innerHTML = html + (withClose ? '<div class="act"><button class="btn btn-ghost" id="toastClose">Kapat</button></div>' : '');
+  t.innerHTML = html + (mode
+    ? '<div class="act"><button class="btn btn-ghost" id="toastClose">' + label + '</button></div>'
+    : '');
   $('overlay').classList.add('show');
-  if (withClose) $('toastClose').onclick = () => window.close();
+  if (mode === CLOSE_WINDOW) $('toastClose').onclick = () => window.close();
+  else if (mode === CLOSE_DISMISS) $('toastClose').onclick = hideOverlay;
 }
 
 // Oturum/izin sorunu. İki durum:
@@ -40,6 +61,23 @@ function showToast(kind, html, withClose) {
 //      chat iframe'inden (chat.cyp.world) token okunamıyor → "İzin Ver" butonu göster,
 //      kullanıcı jestiyle permissions.request çağır, verilince işlemi tekrar dene.
 //  (b) izin var ama token yok → kullanıcı chat'e giriş yapmamış.
+// "İzin Ver" düğmesini bir kaba bağlar. Overlay ve satır içi uyarı aynı akışı
+// paylaşsın diye ayrıldı — iki yerde iki kopya izin kodu tutmak istemiyoruz.
+function wireGrantButton(btn, onRetry) {
+  if (!btn) return;
+  btn.onclick = async () => {
+    let granted = false;
+    try { granted = await api.permissions.request({ origins: ['<all_urls>'] }); } catch (_) { granted = false; }
+    if (granted) {
+      hideOverlay();
+      if (typeof onRetry === 'function') onRetry();
+      else showToast('ok', '✓ İzin verildi. Tekrar dene.', CLOSE_DISMISS);
+    } else {
+      showToast('err', 'İzin verilmedi. about:addons → uzantı → İzinler\'den elle açabilirsin.', CLOSE_DISMISS);
+    }
+  };
+}
+
 function showLoginError(apiBase, needsPermission, onRetry) {
   if (needsPermission) {
     showToast('err',
@@ -47,24 +85,14 @@ function showLoginError(apiBase, needsPermission, onRetry) {
       'Uzantının gömülü sohbet penceresinden oturumu okuyabilmesi için ' +
       '<b>tüm sitelere erişim</b> izni gerekir (Firefox bunu kurulumda otomatik vermez).' +
       '<div class="act"><button class="btn" id="grantBtn">İzin Ver</button></div>',
-      true);
-    const btn = $('grantBtn');
-    if (btn) btn.onclick = async () => {
-      let granted = false;
-      try { granted = await api.permissions.request({ origins: ['<all_urls>'] }); } catch (_) { granted = false; }
-      if (granted) {
-        $('overlay').classList.remove('show');
-        if (typeof onRetry === 'function') onRetry();
-        else showToast('ok', '✓ İzin verildi. Tekrar dene.', true);
-      } else {
-        showToast('err', 'İzin verilmedi. about:addons → uzantı → İzinler\'den elle açabilirsin.', true);
-      }
-    };
+      CLOSE_DISMISS);
+    wireGrantButton($('grantBtn'), onRetry);
     return;
   }
   showToast('err',
-    'Oturum bulunamadı. Chat uygulamasında (panel veya gömülü embed) giriş yaptığından emin ol, sonra tekrar dene.',
-    true);
+    'Oturum bulunamadı. Chat uygulamasında (panel veya gömülü embed) giriş yaptığından emin ol, sonra tekrar dene.' +
+    '<br><small>Görseli yine de <b>İndir</b> ya da <b>Kopyala</b> ile alabilirsin.</small>',
+    CLOSE_DISMISS);
 }
 
 // ---------- kırpma → dataURL ----------
@@ -544,12 +572,37 @@ async function pushRecent(id, name) {
   try { await api.storage.local.set({ recentChats: recents }); } catch (_) { /* yut */ }
 }
 
+// Oturum yokken kanal listesi yerine gösterilen SATIR İÇİ uyarı.
+// Bilerek overlay DEĞİL: kanal listesi sayfa açılır açılmaz kendiliğinden
+// yükleniyor, oturum yoksa overlay daha kullanıcı hiçbir şey yapmadan ekranı
+// kaplıyordu ve "İndir"/"Kopyala" düğmelerini erişilemez kılıyordu. Gönderme
+// dışındaki her şey oturumsuz da çalışmalı.
+function showLoginInline(needsPermission, onRetry) {
+  const box = $('chatList');
+  if (needsPermission) {
+    box.innerHTML =
+      '<div class="empty"><b>Erişim izni gerekiyor</b><br>' +
+      'Sohbete gönderebilmek için uzantıya <b>tüm sitelere erişim</b> izni ver.' +
+      '<div class="act"><button class="btn" id="grantBtnInline">İzin Ver</button></div>' +
+      '<small>İzin vermeden de görseli <b>İndir</b> ya da <b>Kopyala</b> ile alabilirsin.</small></div>';
+    wireGrantButton($('grantBtnInline'), onRetry);
+    return;
+  }
+  box.innerHTML =
+    '<div class="empty"><b>Oturum bulunamadı</b><br>' +
+    'Sohbete göndermek için chat uygulamasında giriş yap, sonra ' +
+    '<button class="btn btn-ghost btn-sm" id="retryChannels">Yenile</button>' +
+    '<br><small>Giriş yapmadan da görseli <b>⭳ İndir</b> ya da <b>⧉ Kopyala</b> ile alabilirsin.</small></div>';
+  const r = $('retryChannels');
+  if (r && typeof onRetry === 'function') r.onclick = onRetry;
+}
+
 async function loadChannels() {
   $('chatList').innerHTML = '<div class="empty">Yükleniyor…</div>';
   await loadRecents();
   const resp = await api.runtime.sendMessage({ type: 'LIST_CHANNELS' });
   if (!resp || resp.error) {
-    if (resp && resp.error === 'AUTH') { showLoginError(resp.apiBase, resp.needsPermission, loadChannels); return; }
+    if (resp && resp.error === 'AUTH') { showLoginInline(resp.needsPermission, loadChannels); return; }
     $('chatList').innerHTML = '<div class="empty">' + ((resp && resp.error) || 'Kanallar yüklenemedi') + '</div>';
     return;
   }
@@ -575,7 +628,7 @@ async function sendTo(ids) {
   const content = buildContent();
   const fileName = 'ekran-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png';
   const label = list.length === 1 ? '"' + nameOfId(list[0]) + '"' : (list.length + ' sohbet');
-  showToast('', '<span class="spinner"></span> ' + label + ' gönderiliyor…', false);
+  showToast('', '<span class="spinner"></span> ' + label + ' gönderiliyor…', CLOSE_NONE);
 
   const resp = await api.runtime.sendMessage({ type: 'SEND_SHOT', channelIds: list, content, dataUrl: croppedDataUrl, fileName });
 
@@ -583,11 +636,11 @@ async function sendTo(ids) {
   if (resp && resp.ok) {
     for (const id of list) await pushRecent(id, nameOfId(id));
     // Gönderim sonrası panel sekmesinde sohbet otomatik açılır (background).
-    showToast('ok', '✓ Gönderildi — ' + label, false);
+    showToast('ok', '✓ Gönderildi — ' + label, CLOSE_NONE);
     setTimeout(() => window.close(), 900);
   } else {
     const sent = (resp && resp.sent) || 0;
-    showToast('err', '✕ ' + sent + '/' + list.length + ' gönderildi' + (resp && resp.error ? ' · ' + resp.error : ''), true);
+    showToast('err', '✕ ' + sent + '/' + list.length + ' gönderildi' + (resp && resp.error ? ' · ' + resp.error : ''), CLOSE_DISMISS);
   }
 }
 
@@ -595,15 +648,15 @@ async function sendTo(ids) {
 async function handoffToComposer(id) {
   const content = buildContent();
   const fileName = 'ulak-ekran-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png';
-  showToast('', '<span class="spinner"></span> "' + nameOfId(id) + '" sohbetine aktarılıyor…', false);
+  showToast('', '<span class="spinner"></span> "' + nameOfId(id) + '" sohbetine aktarılıyor…', CLOSE_NONE);
   const resp = await api.runtime.sendMessage({ type: 'STAGE_SHOT', channelId: id, content, dataUrl: croppedDataUrl, fileName });
   if (resp && resp.error === 'AUTH') { showLoginError(resp.apiBase, resp.needsPermission, () => handoffToComposer(id)); return; }
   if (resp && resp.ok) {
     await pushRecent(id, nameOfId(id));
-    showToast('ok', '✓ Sohbete aktarıldı — panelde onaylayıp gönder', false);
+    showToast('ok', '✓ Sohbete aktarıldı — panelde onaylayıp gönder', CLOSE_NONE);
     setTimeout(() => window.close(), 1100);
   } else {
-    showToast('err', '✕ Aktarılamadı' + (resp && resp.error ? ' · ' + resp.error : ''), true);
+    showToast('err', '✕ Aktarılamadı' + (resp && resp.error ? ' · ' + resp.error : ''), CLOSE_DISMISS);
   }
 }
 
@@ -635,7 +688,8 @@ function showPreviewAndPick() {
 async function init() {
   const { pendingShot } = await api.storage.session.get('pendingShot');
   if (!pendingShot || !pendingShot.dataUrl) {
-    showToast('err', 'Ekran görüntüsü bulunamadı. Lütfen tekrar yakalayın.', true);
+    // Tek CLOSE_WINDOW: elde görüntü yok, editöre dönülecek bir şey de yok.
+    showToast('err', 'Ekran görüntüsü bulunamadı. Lütfen tekrar yakalayın.', CLOSE_WINDOW);
     return;
   }
   await api.storage.session.remove('pendingShot');
