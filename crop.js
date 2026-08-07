@@ -134,10 +134,40 @@ let annTool = 'pen';
 let annColor = '#ef4444';
 let annLineW = 4;        // görsel boyutuna göre temel kalınlık
 let annWidthMult = 2;    // 1 ince · 2 orta · 3.5 kalın
-let annStepN = 0;        // numaralı adım sayacı
-let annRedo = [];        // ileri-al yığını
+let annHistory = [[]];   // geri/ileri al — her adımın anlık görüntüsü
+let annHistIdx = 0;      // tarihte bulunduğumuz nokta
+let annDrag = null;      // sürüklenen yerleşik şekil { shape, dx, dy }
 
 function lwNow() { return Math.max(2, Math.round(annLineW * (annWidthMult / 2))); }
+
+/**
+ * Sıradaki adım numarası — ŞEKİLLERDEN TÜRETİLİR.
+ * Ayrı bir sayaç tutulmuyor: sayaç geri almada azalmıyordu ve numaralar
+ * atlıyordu (1·2·3 → geri al → 4). Türetilebilen bilgi saklanmaz.
+ */
+function nextStepNo() {
+  return annShapes.filter((s) => s.type === 'step').length + 1;
+}
+
+/**
+ * Verilen noktadaki taşınabilir şekil (üstteki önce). Yalnız NOKTASAL şekiller
+ * taşınır: yazı ve numara. Kalem/ok/kutu gibi sürüklenerek çizilenlerin
+ * taşınması ayrı bir iş (hepsinin noktalarını kaydırmak gerekir).
+ */
+function hitMovable(p) {
+  for (let i = annShapes.length - 1; i >= 0; i--) {
+    const s = annShapes[i];
+    if (s.type === 'step') {
+      if (Math.hypot(p.x - s.x, p.y - s.y) <= s.r) return s;
+    } else if (s.type === 'text') {
+      annCtx.font = '600 ' + s.size + 'px system-ui, sans-serif';
+      const w = annCtx.measureText(s.text).width;
+      // `textBaseline = 'top'` ile çizildiği için kutu y'den AŞAĞI doğru.
+      if (p.x >= s.x && p.x <= s.x + w && p.y >= s.y && p.y <= s.y + s.size) return s;
+    }
+  }
+  return null;
+}
 
 function openAnnotate() {
   const img = new Image();
@@ -145,7 +175,8 @@ function openAnnotate() {
     annBase = img;
     annCanvas.width = img.naturalWidth;
     annCanvas.height = img.naturalHeight;
-    annShapes = []; annCurrent = null; annRedo = []; annStepN = 0;
+    annShapes = []; annCurrent = null; annDrag = null;
+    annHistory = [[]]; annHistIdx = 0;
     annLineW = Math.max(3, Math.round(img.naturalWidth / 300));
     redrawAnn();
     gotoStage('ann');
@@ -223,17 +254,63 @@ function rectFrom(a, b) {
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
 }
 
-function commitShape(s) { annShapes.push(s); annRedo = []; redrawAnn(); }
-function annUndo() { if (!annShapes.length) return; annRedo.push(annShapes.pop()); redrawAnn(); }
-function annRedoFn() { if (!annRedo.length) return; annShapes.push(annRedo.pop()); redrawAnn(); }
+// ─────────────────────────────────────────────────────────────────────────
+// GERİ AL / İLERİ AL — ANLIK GÖRÜNTÜ tabanlı, şekil yığını değil.
+//
+// Eski hâli `annShapes.pop()` / `annRedo.push()` idi: yığın ŞEKİL tutuyordu,
+// İŞLEM değil. Sonucu, şekil EKLEMEK dışındaki hiçbir değişikliğin geri
+// alınamamasıydı — bir yazıyı taşıdığında "geri al" onu eski yerine
+// döndürmüyor, tamamen SİLİYORDU. Yani düzeltme yapınca kaldığın yerden
+// devam edemiyordun.
+//
+// Anlık görüntüde her değişiklik (ekleme · taşıma · ileride düzenleme) aynı
+// biçimde kaydedilir; geri al yalnızca bir adım geri gider. Şekiller birkaç
+// düzine küçük nesne olduğu için kopyalamanın maliyeti yok.
+// ─────────────────────────────────────────────────────────────────────────
+function snapshot() {
+  return annShapes.map((s) => (s.points ? { ...s, points: s.points.map((p) => ({ ...p })) } : { ...s }));
+}
+/** Değişikliği tarihe yaz. İleri-al dalı varsa (geri alıp yeni iş yapıldıysa) kesilir. */
+function pushHistory() {
+  annHistory.length = annHistIdx + 1;
+  annHistory.push(snapshot());
+  annHistIdx = annHistory.length - 1;
+}
+function applyHistory() {
+  annShapes = annHistory[annHistIdx].map((s) => (s.points ? { ...s, points: s.points.map((p) => ({ ...p })) } : { ...s }));
+  redrawAnn();
+}
+function commitShape(s) { annShapes.push(s); pushHistory(); redrawAnn(); }
+function annUndo() { if (annHistIdx <= 0) return; annHistIdx -= 1; applyHistory(); }
+function annRedoFn() { if (annHistIdx >= annHistory.length - 1) return; annHistIdx += 1; applyHistory(); }
 
 annCanvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   const p = annPos(e);
+
+  // TAŞIMA — yerleşik bir yazının/numaranın ÜSTÜNE basıldıysa yenisini
+  // eklemek yerine onu sürükle. Yazı bir kez konunca yeri değiştirilemiyordu;
+  // yanlış yere konan yazı için tek çare geri alıp baştan yazmaktı.
+  // Ayrı bir "taşı" aracı eklenmedi: üstüne basmak yeterince açık bir niyet,
+  // boş alana basmak eskisi gibi yeni şekil ekliyor.
+  if (annTool === 'text' || annTool === 'step') {
+    const hit = hitMovable(p);
+    if (hit) {
+      e.preventDefault();
+      annDrag = { shape: hit, dx: p.x - hit.x, dy: p.y - hit.y };
+      annCanvas.setPointerCapture(e.pointerId);
+      return;
+    }
+  }
+
   if (annTool === 'text') { e.preventDefault(); openTextInput(p, e); return; }
   if (annTool === 'step') {
-    annStepN += 1;
-    commitShape({ type: 'step', x: p.x, y: p.y, n: annStepN, color: annColor, r: Math.max(12, annLineW * 4) });
+    // Numara ŞEKİLLERDEN TÜRETİLİR, ayrı bir sayaçta tutulmaz.
+    // Eskiden `annStepN += 1` vardı ve `annUndo` onu azaltmıyordu: 1·2·3 koyup
+    // geri alınca sıradaki numara 3 değil 4 oluyordu, numaralar atlıyordu.
+    // Sayaç zaten türetilebilir bir bilgiydi; saklandığı için şekil listesiyle
+    // ayrışabiliyordu.
+    commitShape({ type: 'step', x: p.x, y: p.y, n: nextStepNo(), color: annColor, r: Math.max(12, annLineW * 4) });
     return;
   }
   annCanvas.setPointerCapture(e.pointerId);
@@ -243,6 +320,14 @@ annCanvas.addEventListener('pointerdown', (e) => {
   redrawAnn();
 });
 annCanvas.addEventListener('pointermove', (e) => {
+  // Taşıma çizimden ÖNCE: sürüklenen yerleşik şekil varsa onu konumlandır.
+  if (annDrag) {
+    const q = annPos(e);
+    annDrag.shape.x = q.x - annDrag.dx;
+    annDrag.shape.y = q.y - annDrag.dy;
+    redrawAnn();
+    return;
+  }
   if (!annCurrent) return;
   const p = annPos(e);
   if (annCurrent.type === 'pen' || annCurrent.type === 'highlight') annCurrent.points.push(p);
@@ -251,6 +336,10 @@ annCanvas.addEventListener('pointermove', (e) => {
   redrawAnn();
 });
 function finishAnn() {
+  // Taşıma bitti: şekil zaten `annShapes` içinde ve yeni konumu yazılı.
+  // `commitShape` çağrılmaz (yeni şekil eklenmedi) ama tarihe YAZILIR —
+  // böylece "geri al" taşımayı geri alır, şekli silmez.
+  if (annDrag) { annDrag = null; pushHistory(); return; }
   if (!annCurrent) return;
   const s = annCurrent; annCurrent = null;
   const isBox = s.type === 'rect' || s.type === 'blur' || s.type === 'ellipse';
