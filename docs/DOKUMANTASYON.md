@@ -21,7 +21,7 @@ eylemi İndir olur.
 **Nerede çalışır:** Chrome, Edge (MV3 service_worker) ve Firefox (MV3 event page).
 
 **İki kullanım senaryosu:**
-1. **Standalone panel:** kullanıcı `chat.cyp.world` panelinde girişli.
+1. **Standalone panel:** kullanıcı `chat-panel.cypplus.com` panelinde girişli.
 2. **Gömülü (embed):** chat, başka bir sisteme (ör. `bo.cyp.zone`) iframe olarak
    gömülü; kullanıcı oraya `messaging-sso` ile girmiş.
 
@@ -57,7 +57,7 @@ src/                      ← tarayıcıya doğrudan yüklenir, imzalanır, zip'
   content/                içerik scriptleri (modül OLAMAZ — kendi kendine yeterli)
     token-relay.js        panel frame'inden token'ı arka plana iletir
     collector.js          MAIN dünya: console/hata/ağ tamponu ("Tanı bilgisi")
-  editor/                 yakala sonrası açılan pencere
+  editor/                 yakala sonrası kendi penceresinde açılan editör
     editor.html/.css · main.js · crop.js · crop-math.js · annotate.js
     picker.js · lightbox.js · output.js · diag.js · ui.js · state.js
   options/                ayarlar (API adresi + ek güvenilen panel adresleri)
@@ -114,7 +114,7 @@ iki manifest elle eşitleniyordu. Klasör = paket olunca liste ayrışamaz.
    **Kalite:** görüntü her aşamada KAYIPSIZ PNG. Arka plandan editöre IndexedDB ile taşınır
    (`storage.session`'ın 10 MB kotası tam sayfayı JPEG'e zorluyordu). Kırpma tam piksele
    oturtulur (`crop-math.js`) → bire bir kopya, yeniden örnekleme bulanıklığı yok.
-3. Editör penceresi (`editor/editor.html`): **işaretleme** (kalem/fosforlu/ok/dikdörtgen/daire/**metin
+3. Editör penceresi (`editor/editor.html`; ekrana yayılır, Küçült/Büyüt düğmesi — `editor/window-fit.js`): **işaretleme** (kalem/fosforlu/ok/dikdörtgen/daire/**metin
    "T"**/numaralı adım/**blur**) + renk + kalınlık + undo/redo. **Tam ekran** (gerçek tam ekran — Fullscreen API; görsele tıkla = 1:1 boyut) / **Kopyala** / **İndir**.
    Kısayollar: Ctrl+Z / Ctrl+Shift+Z · araç harfleri (P H A R O T N B) · F tam ekran ·
    Ctrl+C kopyala · Ctrl+S indir · Enter devam.
@@ -141,7 +141,7 @@ Uzantı GÖNDERMEZ. `STAGE_SHOT` → `stageToComposer()`:
 `openEmbedWidget(tabId)` host sayfasındaki **`LiveChatMessaging.open()`'ı MAIN dünyada**
 çağırır → gömülü mesajlaşma widget'ı otomatik açılır, kullanıcı sohbeti görür.
 
-> **Önemli:** `openSentChat()` artık YENİ chat.cyp.world sekmesi AÇMAZ (gömülü kullanıcıda
+> **Önemli:** `openSentChat()` artık YENİ panel sekmesi AÇMAZ (gömülü kullanıcıda
 > login'e atıyordu) — yalnız zaten açık standalone paneli odaklar.
 
 ---
@@ -218,7 +218,7 @@ Non-admin için tek-tık + oto-güncelleme yolu = **mağaza (unlisted)**:
 
 Chat, `messaging-loader.js` + iframe ile başka sisteme gömülür:
 ```html
-<script src="https://chat.cyp.world/messaging-loader.js"></script>
+<script src="https://chat-panel.cypplus.com/messaging-loader.js"></script>
 <script>
   LiveChatMessaging.init({
     token: '<casiyer JWT — host SUNUCUSU messaging-sso ile üretir>',
@@ -229,7 +229,7 @@ Chat, `messaging-loader.js` + iframe ile başka sisteme gömülür:
   });
 </script>
 ```
-- **Token kaynağı:** host'un SUNUCUSU `POST https://chat-api.cyp.world/api/auth/messaging-sso`'yu
+- **Token kaynağı:** host'un SUNUCUSU `POST https://chat-panel-api.cypplus.com/api/auth/messaging-sso`'yu
   `X-Messaging-Sso-Key` ile çağırır. **`MESSAGING_SSO_SECRET` ASLA tarayıcıya inmez.**
 - Üçüncü-taraf iframe → storage **partitioned**; embed token'ı **sessionStorage**'da tutulur
   (panel `localStorage`'ıyla çakışmaz).
@@ -263,7 +263,7 @@ Yeni LIVECHAT rolü eklerken: (A) `user.entity.ts` enum + migration, (B) MESSAGI
 | Chrome'da uzantı kırık (service worker yok) | `src/` klasörünü yükle (kök değil). Chrome 121 altı tek-manifest kalıbını desteklemez |
 | "Oturum bulunamadı" ama panelde girişliyim | Panel adresi güvenilen listede değil → Ayarlar → Ek adresler'e ekle |
 | "Bağlanamadı." | Chat oturumu açık değil → panel/embed'de girişli ol |
-| Gönderince login'e atıyordu | (Çözüldü) `openSentChat` artık chat.cyp.world sekmesi açmıyor |
+| Gönderince login'e atıyordu | (Çözüldü) `openSentChat` artık panel sekmesi açmıyor |
 | "T" metin aracı işlevsiz | (Çözüldü) input blur'u erteleme ile düzeltildi |
 | Firefox eski izinler görünüyor | Eklentiyi tamamen Kaldır + restart + yeni .xpi |
 | `--release` "kırık release" | (Çözüldü) ön-kontrol: yetki yoksa sürüm artmadan durur |
@@ -276,7 +276,7 @@ Yeni LIVECHAT rolü eklerken: (A) `user.entity.ts` enum + migration, (B) MESSAGI
 
 ```bash
 npm test && npm run lint           # her değişiklikten sonra
-npm run test:e2e                   # gerçek Chrome'da uçtan uca (google-chrome ≥126; 4200/8798/3010/3999 boş)
+npm run test:e2e                   # gerçek Chrome'da uçtan uca (google-chrome ≥126; 4200/8796/8797/8798/3010/3999 boş)
 npm run build                      # dist/ altına src/'nin zip'i
 npm run release -- --dry-run       # yayına hazır mı? (hiçbir şey değiştirmez)
 npm run release                    # sürüm + imza + GitHub release + push (patch | minor | major | 1.2.3)

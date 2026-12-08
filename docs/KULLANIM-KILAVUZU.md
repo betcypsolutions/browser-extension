@@ -19,6 +19,12 @@ göndermeni sağlar. Ayrı bir program açmana gerek yok.
 1. `about:debugging` → **Bu Firefox** → **Geçici Eklenti Yükle** → `src/manifest.json` dosyasını seç.
 2. (Kalıcı kurulum için BT ekibine danış — imzalı sürüm gerekir.)
 
+**Hassas veriler kendiliğinden gizlenir.** Yakaladığın sayfada IBAN, kart numarası,
+TC kimlik, cep telefonu, e-posta ya da şifre alanı varsa editör açılırken üstleri siyah
+kutuyla örtülür; altta "🛡 N hassas alan gizlendi" yazar. Göstermek istersen: hepsi için
+**Ctrl+Z**, tek biri için **Gizle (B)** aracını seçip kutuya tıkla. Elle gizlemek için de
+aynı araçla sürükle. (Bulanıklaştırma yerine düz kutu: bulanık yazı geri okunabiliyor.)
+
 **Hesabın yok mu? Sorun değil.** Uzantı tek başına bir ekran görüntüsü aracı olarak da
 çalışır: yakala → işaretle/gizle → **⭳ İndir** (bilgisayara PNG) ya da **⧉ Kopyala** (panoya).
 Giriş yapmamışsan ana düğme (mavi, Enter) otomatik olarak **İndir** olur. Dosya adı sayfa
