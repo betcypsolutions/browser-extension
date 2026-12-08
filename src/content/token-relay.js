@@ -5,7 +5,7 @@
 // origin'leri kabul eder (shared/origins.js) — buradaki veri tek başına güvenilmez.
 //
 // İçerik scripti modül olamaz → anahtarlar shared/contract.js'ten KOPYA.
-// test/contract.test.js ikisinin aynı kaldığını kilitler.
+// test/shared/contract.test.js ikisinin aynı kaldığını kilitler.
 (() => {
   const api = globalThis.browser ?? globalThis.chrome;
   const KEYS = { token: 'livechat:token', user: 'livechat.panel.user', apiBase: 'livechat:apiBase' };

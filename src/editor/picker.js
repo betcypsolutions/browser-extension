@@ -4,7 +4,7 @@
 import { api } from '../shared/browser.js';
 import { MSG, LOCAL, ERR_AUTH } from '../shared/contract.js';
 import {
-  $, gotoStage, showToast, spinnerText, showLoginError, showLoginInline, CLOSE_NONE, CLOSE_DISMISS,
+  $, gotoStage, showToast, spinnerText, showLoginError, showLoginInline, CLOSE_NONE, CLOSE_DISMISS, closeEditor,
 } from './ui.js';
 import { shot } from './state.js';
 import { openLightbox } from './lightbox.js';
@@ -228,7 +228,7 @@ async function sendTo(ids) {
     for (const id of list) await pushRecent(id, nameOfId(id));
     // Gönderim sonrası panel sekmesinde sohbet otomatik açılır (background).
     showToast('ok', '✓ Gönderildi — ' + label, CLOSE_NONE);
-    setTimeout(() => window.close(), 900);
+    setTimeout(() => closeEditor(), 900);
   } else {
     const sent = (resp && resp.sent) || 0;
     showToast('err', '✕ ' + sent + '/' + list.length + ' gönderildi' + (resp && resp.error ? ' · ' + resp.error : ''), CLOSE_DISMISS);
@@ -245,7 +245,7 @@ async function handoffToComposer(id) {
   if (resp && resp.ok) {
     await pushRecent(id, nameOfId(id));
     showToast('ok', '✓ Sohbete aktarıldı — panelde onaylayıp gönder', CLOSE_NONE);
-    setTimeout(() => window.close(), 1100);
+    setTimeout(() => closeEditor(), 1100);
   } else {
     showToast('err', '✕ Aktarılamadı' + (resp && resp.error ? ' · ' + resp.error : ''), CLOSE_DISMISS);
   }

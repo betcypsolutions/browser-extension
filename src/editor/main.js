@@ -4,15 +4,17 @@
 import { api } from '../shared/browser.js';
 import { takeShot } from '../shared/shot-store.js';
 import {
-  $, flashBtn, gotoStage, currentStage, showToast, overlayOpen, CLOSE_WINDOW,
+  $, flashBtn, gotoStage, currentStage, showToast, overlayOpen, CLOSE_WINDOW, closeEditor,
 } from './ui.js';
 import { shot } from './state.js';
-import { initCrop, cropRegion, cropManual } from './crop.js';
-import { initAnnotate, openAnnotate, annotatedDataUrl, handleAnnotateKey } from './annotate.js';
+import { initCrop, cropRegion, cropManual, cropNone } from './crop.js';
+import { maskRects } from './crop-math.js';
+import { initAnnotate, openAnnotate, annotatedDataUrl, handleAnnotateKey, onShapesChange, clearAutoMasks } from './annotate.js';
 import { initPicker, showPreviewAndPick, prefetchChannels } from './picker.js';
 import { copyImage, downloadImage, setSourceTitle } from './output.js';
 import { ERR_AUTH } from '../shared/contract.js';
 import { initLightbox, openLightbox, isLightboxOpen } from './lightbox.js';
+import { initWindowSize, toggleWindowSize } from './window-fit.js';
 
 /** Klavye kısayolunda/düğmede dışarı verilecek görsel: işaretlemedeyken ekranda görünen hâli. */
 function currentImage() {
@@ -74,6 +76,7 @@ function onKeyDown(e) {
     output('copy');
     return;
   }
+  if (!mod && k === 'm') { e.preventDefault(); toggleWindowSize($('sizeBtn')); return; }
   if (!mod && k === 'f' && stage !== 'crop') { e.preventDefault(); openLightbox(currentImage()); return; }
   // Enter: odak bir düğmedeyse tarayıcının kendi "tıkla"sı kazanır.
   if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
@@ -84,7 +87,20 @@ function onKeyDown(e) {
   if (stage === 'ann') handleAnnotateKey(e);
 }
 
+const KIND_LABEL = {
+  iban: 'IBAN', card: 'kart numarası', tckn: 'TC kimlik no', phone: 'telefon', email: 'e-posta', password: 'şifre alanı',
+};
+/** "🛡 Gizlendi: 3 e-posta, 1 IBAN" — o an ekranda duran otomatik kutulardan türetilir. */
+function showMaskInfo(masks) {
+  $('maskInfo').hidden = $('maskCard').hidden = !masks.length;
+  if (!masks.length) return;
+  const count = {};
+  for (const m of masks) count[m.kind] = (count[m.kind] || 0) + 1;
+  $('maskText').textContent = '🛡 Otomatik gizlendi: ' + Object.entries(count).map(([k, n]) => n + ' ' + (KIND_LABEL[k] || k)).join(', ');
+}
+
 async function init() {
+  initWindowSize($('sizeBtn')).catch(() => {}); // son seçilen boyut; görüntü yüklenirken uygulanır
   const pendingShot = await takeShot(new URLSearchParams(location.search).get('id')); // okunur ve silinir
   if (!pendingShot || !pendingShot.dataUrl) {
     // Tek CLOSE_WINDOW: elde görüntü yok, editöre dönülecek bir şey de yok.
@@ -97,13 +113,15 @@ async function init() {
   prefetchChannels().then((r) => applySessionLayout(!(r && r.error === ERR_AUTH))).catch(() => applySessionLayout(false));
   initCrop();
   initAnnotate();
+  onShapesChange(showMaskInfo);
+  $('maskClearBtn').onclick = clearAutoMasks;
   initLightbox();
   await initPicker(pendingShot.context);
 
-  $('cancelBtn').onclick = () => window.close();
-  $('annCancelBtn').onclick = () => window.close();
+  $('cancelBtn').onclick = closeEditor;
+  $('annCancelBtn').onclick = closeEditor;
   $('backBtn').onclick = () => gotoStage('ann');     // sohbet → işaretlemeye dön
-  $('cropBtn').onclick = () => { shot.dataUrl = cropManual(); openAnnotate(shot.dataUrl); };
+  $('cropBtn').onclick = () => toAnnotate(cropManual());
   $('annFullBtn').onclick = () => openLightbox(annotatedDataUrl());
   $('annNextBtn').onclick = () => { shot.dataUrl = annotatedDataUrl(); showPreviewAndPick(); };
 
@@ -114,17 +132,17 @@ async function init() {
   document.addEventListener('keydown', onKeyDown);
 
   const shotEl = $('shot');
+  // Kırpılmış görsel + otomatik gizlenen hassas alanlar → işaretleme.
+  function toAnnotate({ dataUrl, rect }) {
+    shot.dataUrl = dataUrl;
+    const masks = maskRects(pendingShot.masks, shotEl.naturalWidth, rect);
+    openAnnotate(dataUrl, masks);
+  }
+
   shotEl.onload = () => {
-    if (pendingShot.full) {
-      // Tam sayfa: görsel zaten nihai → doğrudan işaretlemeye geç.
-      shot.dataUrl = pendingShot.dataUrl;
-      openAnnotate(shot.dataUrl);
-    } else if (pendingShot.region) {
-      shot.dataUrl = cropRegion(pendingShot.region);
-      openAnnotate(shot.dataUrl);
-    } else {
-      gotoStage('crop'); // bölge yok → elle kırpma → işaretleme
-    }
+    if (pendingShot.full) toAnnotate(cropNone());          // tam sayfa ya da tıklama: görsel zaten nihai
+    else if (pendingShot.region) toAnnotate(cropRegion(pendingShot.region));
+    else gotoStage('crop');                                 // bölge yok → elle kırpma
   };
   shotEl.src = pendingShot.dataUrl;
 }

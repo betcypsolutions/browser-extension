@@ -10,7 +10,7 @@
 // bir süre birlikte yaşar → yeniden adlandırma yerine yeni ad EKLENİR.
 //
 // İSTİSNA: content/token-relay.js modül değil (içerik scripti) → anahtarları kopyalar.
-// test/contract.test.js kopyanın bu dosyayla aynı kaldığını kilitler.
+// test/shared/contract.test.js kopyanın bu dosyayla aynı kaldığını kilitler.
 
 export const KEYS = Object.freeze({
   token: 'livechat:token',
@@ -43,6 +43,8 @@ export const LOCAL = Object.freeze({
   extraPanels: 'extraPanels',   // ek panel origin'leri (white-label)
   recentChats: 'recentChats',
   sendMode: 'sendMode',         // 'confirm' | 'direct' — son seçilen mod hatırlanır
+  editorSize: 'editorSize',     // 'max' | 'normal' — editör penceresinin son seçilen boyutu
+  autoMask: 'autoMask',         // true = hassas veriyi otomatik gizle (varsayılan KAPALI)
 });
 
 // Hata kodu: oturum yok (editor buna göre "giriş yap / izin ver" gösterir).

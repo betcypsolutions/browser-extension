@@ -1,4 +1,4 @@
-// İşaretleme + bulanıklaştırma sahnesi: araçlar, çizim, taşıma, metin girişi,
+// İşaretleme + gizleme sahnesi: araçlar, çizim, taşıma, metin girişi,
 // geri al / ileri al ve bu sahnenin klavye kısayolları.
 import { $, gotoStage } from './ui.js';
 
@@ -14,11 +14,18 @@ let annWidthMult = 2;    // 1 ince · 2 orta · 3.5 kalın
 let annHistory = [[]];   // geri/ileri al — her adımın anlık görüntüsü
 let annHistIdx = 0;      // tarihte bulunduğumuz nokta
 let annDrag = null;      // sürüklenen yerleşik şekil { shape, dx, dy }
+/** Gizleme kutusunun zemini (desen üstüne çizilir). Testler bu rengi arar. */
+export const REDACT_FILL = '#16181d';
+let onChange = null;     // şekiller değişince: otomatik gizleme etiketi şekillerden TÜRETİLİR
+
+/** Şekil listesi her değiştiğinde (ekle · kaldır · geri/ileri al) çağrılır; alır: otomatik maskeler. */
+export function onShapesChange(fn) { onChange = fn; }
+function changed() { if (onChange) onChange(annShapes.filter((s) => s.auto)); }
 
 // Tek harfli araç kısayolları. Harfler editor.html'deki title'larda da yazılı;
 // biri değişirse öbürü de değişmeli.
 const TOOL_KEYS = {
-  p: 'pen', h: 'highlight', a: 'arrow', r: 'rect', o: 'ellipse', t: 'text', n: 'step', b: 'blur',
+  p: 'pen', h: 'highlight', a: 'arrow', r: 'rect', o: 'ellipse', t: 'text', n: 'step', b: 'redact',
 };
 
 function lwNow() { return Math.max(2, Math.round(annLineW * (annWidthMult / 2))); }
@@ -52,15 +59,39 @@ function hitMovable(p) {
   return null;
 }
 
-/** Görseli yükle, tarihi sıfırla, sahneye geç. */
-export function openAnnotate(dataUrl) {
+/** Otomatik bulunan gizlemeleri kaldır (tek adım — Ctrl+Z geri getirir). */
+export function clearAutoMasks() {
+  if (!annShapes.some((x) => x.auto)) return;
+  annShapes = annShapes.filter((x) => !x.auto);
+  pushHistory();
+  redrawAnn();
+}
+
+/** Verilen noktadaki gizleme kutusu (üstteki önce) — tıklayınca kaldırmak için. */
+function hitRedact(p) {
+  for (let i = annShapes.length - 1; i >= 0; i--) {
+    const s = annShapes[i];
+    if (s.type === 'redact' && p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h) return i;
+  }
+  return -1;
+}
+
+/**
+ * Görseli yükle, tarihi sıfırla, sahneye geç.
+ * masks: otomatik bulunan hassas alanlar ({x,y,w,h} görsel pikseli). TEK adım olarak
+ * eklenir: Ctrl+Z hepsini birden açar; tek bir yanlış alarm Gizle aracıyla tıklanıp kaldırılır.
+ */
+export function openAnnotate(dataUrl, masks) {
   const img = new Image();
   img.onload = () => {
     annBase = img;
     annCanvas.width = img.naturalWidth;
     annCanvas.height = img.naturalHeight;
-    annShapes = []; annCurrent = null; annDrag = null;
-    annHistory = [[]]; annHistIdx = 0;
+    annShapes = (masks || []).map((m) => ({ type: 'redact', auto: true, kind: m.kind, x: m.x, y: m.y, w: m.w, h: m.h }));
+    annCurrent = null; annDrag = null;
+    annHistory = annShapes.length ? [[], cloneShapes(annShapes)] : [[]];
+    annHistIdx = annHistory.length - 1;
+    changed();
     annLineW = Math.max(3, Math.round(img.naturalWidth / 300));
     redrawAnn();
     gotoStage('ann');
@@ -82,10 +113,21 @@ function redrawAnn() {
 
 function drawShape(s) {
   annCtx.save();
-  if (s.type === 'blur') {
+  if (s.type === 'redact') {
+    // OPAK kutu. Eskiden bulanıklaştırmaydı: bulanık/pikselli metin geri çözülebilir
+    // (Bishop Fox "Unredacter", 2022). Gizlemenin güvenli tek yolu pikselleri silmek.
+    // Çizgili desen + çerçeve: koyu temalı sayfada düz koyu kutu arka plana karışıyor,
+    // kullanıcı neyin gizlendiğini göremiyordu (8 Ara 2026). Desen de OPAK.
+    annCtx.fillStyle = REDACT_FILL;
+    annCtx.fillRect(s.x, s.y, s.w, s.h);
     annCtx.beginPath(); annCtx.rect(s.x, s.y, s.w, s.h); annCtx.clip();
-    annCtx.filter = 'blur(' + Math.max(6, Math.round(annCanvas.width / 110)) + 'px)';
-    if (annBase) annCtx.drawImage(annBase, 0, 0, annCanvas.width, annCanvas.height);
+    const step = Math.max(6, Math.round(annCanvas.width / 160));
+    annCtx.strokeStyle = '#3a3f4b'; annCtx.lineWidth = Math.max(1, step / 3);
+    annCtx.beginPath();
+    for (let d = -s.h; d < s.w; d += step) { annCtx.moveTo(s.x + d, s.y + s.h); annCtx.lineTo(s.x + d + s.h, s.y); }
+    annCtx.stroke();
+    annCtx.strokeStyle = '#5b6270'; annCtx.lineWidth = Math.max(1, step / 4);
+    annCtx.strokeRect(s.x, s.y, s.w, s.h);
   } else if (s.type === 'rect') {
     annCtx.strokeStyle = s.color; annCtx.lineWidth = s.lw;
     annCtx.strokeRect(s.x, s.y, s.w, s.h);
@@ -164,10 +206,12 @@ function pushHistory() {
   annHistory.length = annHistIdx + 1;
   annHistory.push(cloneShapes(annShapes));
   annHistIdx = annHistory.length - 1;
+  changed();
 }
 function applyHistory() {
   annShapes = cloneShapes(annHistory[annHistIdx]);
   redrawAnn();
+  changed();
 }
 function commitShape(s) { annShapes.push(s); pushHistory(); redrawAnn(); }
 function annUndo() { if (annHistIdx <= 0) return; annHistIdx -= 1; applyHistory(); }
@@ -233,8 +277,15 @@ function finishAnn() {
   if (annDrag) { annDrag = null; pushHistory(); return; }
   if (!annCurrent) return;
   const s = annCurrent; annCurrent = null;
-  const isBox = s.type === 'rect' || s.type === 'blur' || s.type === 'ellipse';
+  const isBox = s.type === 'rect' || s.type === 'redact' || s.type === 'ellipse';
   const tinyBox = isBox && (s.w < 4 || s.h < 4);
+  // Gizle aracıyla mevcut kutuya TIKLAMAK (sürüklemeden) = kaldır (yanlış alarm).
+  if (s.type === 'redact' && tinyBox) {
+    const i = hitRedact(s._a);
+    if (i >= 0) { annShapes.splice(i, 1); pushHistory(); }
+    redrawAnn();
+    return;
+  }
   const tinyArrow = s.type === 'arrow' && Math.hypot(s.x2 - s.x1, s.y2 - s.y1) < 5;
   const tinyLine = (s.type === 'pen' || s.type === 'highlight') && s.points.length < 2;
   if (!tinyBox && !tinyArrow && !tinyLine) commitShape(s);
@@ -278,6 +329,7 @@ function openTextInput(p, e) {
 
 function selectTool(tool) {
   annTool = tool;
+  document.body.dataset.tool = tool; // sağ panel seçili aracın ayarlarını gösterir (editor.css)
   document.querySelectorAll('.tool').forEach((x) => x.classList.toggle('active', x.dataset.tool === tool));
 }
 
@@ -295,6 +347,7 @@ export function handleAnnotateKey(e) {
 }
 
 export function initAnnotate() {
+  document.body.dataset.tool = annTool;
   document.querySelectorAll('.tool').forEach((b) => { b.onclick = () => selectTool(b.dataset.tool); });
   document.querySelectorAll('.sw').forEach((b) => {
     b.onclick = () => {

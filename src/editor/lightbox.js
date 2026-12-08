@@ -6,9 +6,12 @@
 // görsele tıklamak sığdır ↔ gerçek boyut (1:1, kaydırılabilir) arasında geçer.
 // Tam ekran reddedilirse (izin/politika) katman yine pencere içinde açılır.
 import { $ } from './ui.js';
+import { fitWindow, restoreWindow } from './window-fit.js';
 
 const lb = $('lightbox');
 const img = $('lightboxImg');
+
+let restore = null; // yedek yolda: tam ekrandan önceki pencere durumu
 
 export const isLightboxOpen = () => lb.classList.contains('show');
 
@@ -17,14 +20,19 @@ export function openLightbox(src) {
   img.src = src;
   lb.classList.remove('actual');
   lb.classList.add('show');
-  if (lb.requestFullscreen && !document.fullscreenElement) {
-    lb.requestFullscreen().catch((e) => console.warn('[ulak] tam ekran açılamadı, pencere içinde gösteriliyor', e));
-  }
+  if (document.fullscreenElement) return;
+  // 1) Standart tam ekran (Chrome). 2) Reddedilirse (Firefox uzantı popup'ı) pencerenin
+  // kendisi ekrana yayılır — monitörü kaplasın, yalnız pencereyi değil.
+  const viaWindow = async () => { if (!restore) restore = await fitWindow('fullscreen').catch(() => null); };
+  if (lb.requestFullscreen) lb.requestFullscreen().catch(viaWindow);
+  else viaWindow();
 }
 
 export function closeLightbox() {
   lb.classList.remove('show', 'actual');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  restoreWindow(restore);
+  restore = null;
 }
 
 export function initLightbox() {

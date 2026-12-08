@@ -8,8 +8,9 @@
 </head>
 <body>
   <header>
-    <h1><span class="badge">📨</span> Ulak <span class="h1-sep">·</span> Ekran Görüntüsü</h1>
+    <h1><img class="badge" src="../icons/icon-48.png" alt=""> Ulak <span class="h1-sep">·</span> Ekran Görüntüsü</h1>
     <span class="sub" id="sourceTitle"></span>
+    <button type="button" class="icon-btn win-btn" id="sizeBtn" title="Pencereyi küçült (M)">⤡ Küçült</button>
   </header>
 
   <main>
@@ -24,50 +25,90 @@
       </div>
     </section>
 
-    <!-- 2. İşaretle / bulanıklaştır -->
+    <!-- 2. Düzenle: solda araçlar · ortada görsel · sağda seçili aracın ayarları -->
     <section class="stage" id="annStage">
-      <div class="ann-toolbar">
-        <div class="grp">
-          <button type="button" class="tool active" data-tool="pen" title="Kalem (P)">✏️</button>
-          <button type="button" class="tool" data-tool="highlight" title="Fosforlu kalem (H)">🖍️</button>
-          <button type="button" class="tool" data-tool="arrow" title="Ok (A)">↗</button>
-          <button type="button" class="tool" data-tool="rect" title="Dikdörtgen (R)">▭</button>
-          <button type="button" class="tool" data-tool="ellipse" title="Daire / elips (O)">◯</button>
-          <button type="button" class="tool" data-tool="text" title="Metin (T)">T</button>
-          <button type="button" class="tool" data-tool="step" title="Numaralı adım (1·2·3) (N)">①</button>
-          <button type="button" class="tool" data-tool="blur" title="Bulanıklaştır — hassas veriyi gizle (B)">🌫️</button>
+      <aside class="sidebar" aria-label="Araçlar">
+        <div class="side-group">
+          <div class="side-label">Çiz</div>
+          <button type="button" class="tool active" data-tool="pen" title="Kalem (P) — Serbest çizim"><span class="ti">✏️</span><span class="tl">Kalem</span><kbd>P</kbd></button>
+          <button type="button" class="tool" data-tool="highlight" title="Fosforlu (H) — Yarı saydam vurgu"><span class="ti">🖍️</span><span class="tl">Fosforlu</span><kbd>H</kbd></button>
         </div>
-        <div class="grp">
-          <button type="button" class="sw active" data-color="#ef4444" style="background:#ef4444"></button>
-          <button type="button" class="sw" data-color="#f59e0b" style="background:#f59e0b"></button>
-          <button type="button" class="sw" data-color="#22c55e" style="background:#22c55e"></button>
-          <button type="button" class="sw" data-color="#3b82f6" style="background:#3b82f6"></button>
-          <button type="button" class="sw" data-color="#111111" style="background:#111111"></button>
-          <button type="button" class="sw" data-color="#ffffff" style="background:#ffffff"></button>
+        <div class="side-group">
+          <div class="side-label">Şekil</div>
+          <button type="button" class="tool" data-tool="arrow" title="Ok (A)"><span class="ti">↗</span><span class="tl">Ok</span><kbd>A</kbd></button>
+          <button type="button" class="tool" data-tool="rect" title="Kutu (R) — Dikdörtgen"><span class="ti">▭</span><span class="tl">Kutu</span><kbd>R</kbd></button>
+          <button type="button" class="tool" data-tool="ellipse" title="Daire (O) — daire / elips"><span class="ti">◯</span><span class="tl">Daire</span><kbd>O</kbd></button>
         </div>
-        <div class="grp">
-          <button type="button" class="w" data-w="1" title="İnce"><span class="dot"></span></button>
-          <button type="button" class="w active" data-w="2" title="Orta"><span class="dot"></span></button>
-          <button type="button" class="w" data-w="3.5" title="Kalın"><span class="dot"></span></button>
+        <div class="side-group">
+          <div class="side-label">Açıkla</div>
+          <button type="button" class="tool" data-tool="text" title="Metin (T) — yazının üstüne basıp sürükle: taşı"><span class="ti">T</span><span class="tl">Metin</span><kbd>T</kbd></button>
+          <button type="button" class="tool" data-tool="step" title="Adım (N) — Numaralı adım 1·2·3"><span class="ti">①</span><span class="tl">Adım</span><kbd>N</kbd></button>
         </div>
-        <span class="sep"></span>
-        <button type="button" class="icon-btn" id="annFullBtn" title="Tam ekran önizle (F)">⛶</button>
-        <button type="button" class="icon-btn" id="undoBtn" title="Geri al (Ctrl+Z)">↶</button>
-        <button type="button" class="icon-btn" id="redoBtn" title="İleri al (Ctrl+Shift+Z · Ctrl+Y)">↷</button>
-      </div>
+        <div class="side-group">
+          <div class="side-label">Gizlilik</div>
+          <button type="button" class="tool" data-tool="redact" title="Gizle (B) — Siyah kutu — sürükle: gizle · kutuya tıkla: kaldır"><span class="ti">⬛</span><span class="tl">Gizle</span><kbd>B</kbd></button>
+        </div>
+      </aside>
+
       <div class="canvas-bg"><canvas id="annCanvas"></canvas></div>
+
+      <aside class="props" aria-label="Özellikler">
+        <div class="prop-card opt-color">
+          <div class="side-label">Renk</div>
+          <div class="swatches">
+            <button type="button" class="sw active" data-color="#ef4444" style="background:#ef4444" title="Kırmızı"></button>
+            <button type="button" class="sw" data-color="#f59e0b" style="background:#f59e0b" title="Turuncu"></button>
+            <button type="button" class="sw" data-color="#22c55e" style="background:#22c55e" title="Yeşil"></button>
+            <button type="button" class="sw" data-color="#3b82f6" style="background:#3b82f6" title="Mavi"></button>
+            <button type="button" class="sw" data-color="#111111" style="background:#111111" title="Siyah"></button>
+            <button type="button" class="sw" data-color="#ffffff" style="background:#ffffff" title="Beyaz"></button>
+          </div>
+        </div>
+        <div class="prop-card opt-width">
+          <div class="side-label">Kalınlık</div>
+          <div class="widths">
+            <button type="button" class="w" data-w="1" title="İnce"><span class="dot"></span></button>
+            <button type="button" class="w active" data-w="2" title="Orta"><span class="dot"></span></button>
+            <button type="button" class="w" data-w="3.5" title="Kalın"><span class="dot"></span></button>
+          </div>
+        </div>
+        <div class="prop-card opt-redact">
+          <div class="side-label">Gizle</div>
+          <p class="prop-note">Sürükle: alanı siyah kutuyla örter.<br>Kutuya tıkla: kaldırır.<br>Bulanık değil düz kutu — geri okunamaz.</p>
+        </div>
+        <div class="prop-card" id="maskCard" hidden>
+          <div class="side-label">Gizlilik</div>
+          <div class="mask-info" id="maskInfo" hidden>
+            <span id="maskText"></span>
+            <button type="button" class="btn btn-ghost btn-sm" id="maskClearBtn" title="Otomatik gizlemeleri kaldır (Ctrl+Z ile geri gelir)">Gizlemeyi kaldır</button>
+          </div>
+        </div>
+        <div class="prop-card">
+          <div class="side-label">Geçmiş · Görünüm</div>
+          <div class="prop-row">
+            <button type="button" class="icon-btn" id="undoBtn" title="Geri al (Ctrl+Z)">↶</button>
+            <button type="button" class="icon-btn" id="redoBtn" title="İleri al (Ctrl+Shift+Z · Ctrl+Y)">↷</button>
+            <button type="button" class="icon-btn grow" id="annFullBtn" title="Tam ekran önizle (F)">⛶ Tam ekran</button>
+          </div>
+        </div>
+      </aside>
     </section>
 
     <!-- 3. Sohbet seç -->
     <section class="stage" id="pickStage">
       <div class="picker">
+        <!-- Sol: görsel + not (ne gidecek) -->
+        <div class="pick-left">
+        <div class="side-label">Görsel</div>
         <div class="preview">
           <img id="previewImg" alt="kırpılmış" title="Büyütmek için tıkla" />
+          <div class="prev-row">
           <div class="meta" id="previewMeta"></div>
           <div class="prev-actions">
             <button type="button" class="btn btn-ghost btn-sm" id="fullBtn" title="Tam ekran önizle (F)">⛶ Tam ekran</button>
             <button type="button" class="btn btn-ghost btn-sm" id="copyBtn" title="Panoya kopyala (Ctrl+C)">⧉ Kopyala</button>
             <button type="button" class="btn btn-ghost btn-sm" id="dlBtn" title="Bilgisayara indir (Ctrl+S)">⭳ İndir</button>
+          </div>
           </div>
         </div>
 
@@ -81,6 +122,11 @@
           <span>Tanı bilgisi ekle <span class="chip" id="diagInfo"></span></span>
         </label>
 
+        </div>
+
+        <!-- Sağ: nereye gidecek -->
+        <div class="pick-right">
+        <div class="side-label">Sohbete gönder</div>
         <div class="pick-tools">
           <div class="seg" id="modeSeg" role="group" aria-label="Gönderim modu">
             <button type="button" data-mode="confirm" class="active" title="Görsel sohbet kutusuna düşer, göndermeden önce sen onaylarsın">✏️ Sohbette onayla</button>
@@ -94,6 +140,7 @@
         </div>
 
         <div class="chat-list" id="chatList"><div class="empty">Yükleniyor…</div></div>
+        </div>
       </div>
     </section>
   </main>

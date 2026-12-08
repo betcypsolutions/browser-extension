@@ -34,6 +34,14 @@ export const currentStage = () => stage;
 // kalmadığında kapanır.
 export const CLOSE_NONE = 0;     // düğme yok — akış kendi kapanır (ilerleme/başarı)
 export const CLOSE_DISMISS = 1;  // overlay kalkar, editör olduğu yerden devam eder
+/**
+ * Editör sekmesini kapat (tarayıcı yakalanan sekmeye döner). window.close() bir uzantı
+ * sekmesini her tarayıcıda kapatmayabilir; tabs API kesin.
+ */
+export async function closeEditor() {
+  try { await api.tabs.remove((await api.tabs.getCurrent()).id); } catch (_) { window.close(); }
+}
+
 export const CLOSE_WINDOW = 2;   // pencereyi kapat — geri dönülecek içerik yok
 
 export function hideOverlay() {
@@ -58,7 +66,7 @@ export function showToast(kind, content, closeMode = CLOSE_NONE) {
     const btn = document.createElement('button');
     btn.className = 'btn btn-ghost';
     btn.textContent = closeMode === CLOSE_WINDOW ? 'Kapat' : '← Geri dön';
-    btn.onclick = closeMode === CLOSE_WINDOW ? () => window.close() : hideOverlay;
+    btn.onclick = closeMode === CLOSE_WINDOW ? closeEditor : hideOverlay;
     act.appendChild(btn);
     t.appendChild(act);
   }
@@ -82,7 +90,7 @@ function fromTemplate(id) {
 // ---------- oturum / izin ----------
 // Oturum/izin sorunu. İki durum:
 //  (a) needsPermission → Firefox MV3'te "tüm siteler" host izni verilmemiş; gömülü
-//      chat iframe'inden (chat.cyp.world) token okunamıyor → "İzin Ver" butonu göster,
+//      chat iframe'inden (chat-panel.cypplus.com) token okunamıyor → "İzin Ver" butonu göster,
 //      kullanıcı jestiyle permissions.request çağır, verilince işlemi tekrar dene.
 //  (b) izin var ama token yok → kullanıcı chat'e giriş yapmamış.
 // "İzin Ver" düğmesini bir kaba bağlar. Overlay ve satır içi uyarı aynı akışı

@@ -2,13 +2,15 @@
 // sayfa / sahte API ile sürülür.   npm run test:e2e
 //
 // Ön koşul: google-chrome ≥ 126 (Extensions.loadUnpacked) — yoksa test ATLANIR.
-// 4200, 8798, 3010, 3999 portları boş olmalı — doluysa hangisi olduğunu söyleyerek düşer. Paketlenmemiş yükleme = installType 'development' →
+// 4200, 8796, 8797, 8798, 3010, 3999 portları boş olmalı — doluysa hangisi olduğunu söyleyerek düşer. Paketlenmemiş yükleme = installType 'development' →
 // localhost:4200 güvenilir panel olur (shared/origins.js DEV_PANELS).
 //
 // Sahne:
 //   http://localhost:4200  sahte panel — gerçek kullanıcı (id 5), API = localhost:3010
 //   http://127.0.0.1:8798  saldırgan — AYNI kullanıcı id'si, çok daha taze sahte token,
 //                          livechat:apiBase = 127.0.0.1:3999. Hiçbir şey alamamalı.
+//   http://127.0.0.1:8796  kaynak sayfa — ikona tıklama → alan seçme → editör sekmesi akışı.
+//   http://127.0.0.1:8797  hassas veri sayfası — IBAN, kart, e-posta, şifre + yanlış alarm olmaması gerekenler.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
@@ -38,6 +40,16 @@ const EVIL_HTML = page('evil', `
   localStorage.setItem('livechat.panel.user', JSON.stringify({ id: 5 }));
   localStorage.setItem('livechat:apiBase', 'http://127.0.0.1:3999');
   addEventListener('ulak:pendingShot', () => { document.title = 'STOLEN'; });`);
+
+// Hassas veri içeren sayfa: 4 gerçek (IBAN, kart, e-posta, şifre alanı) + yanlış alarm
+// olmaması gerekenler (sipariş no, tutar, tarih).
+const SENSITIVE_HTML = `<!doctype html><title>Ödeme</title>
+<body style="margin:0;padding:8px;font:20px/1.6 monospace;background:#fff;color:#000">
+<p>IBAN: TR33 0006 1005 1978 6457 8413 26</p><p>Kart: 4111 1111 1111 1111</p>
+<p>Mail: ahmet.y@ornek.com.tr</p><p>Sipariş 48213 · Tutar 1.250,00 TL · 2026-12-08</p>
+<input type="password" value="gizli123" style="font:20px monospace"></body>`;
+
+const SOURCE_HTML = '<!doctype html><title>Kaynak Sayfa</title><body style="margin:0;height:3000px;background:#2a6"></body>';
 
 // ---------- sahte sunucular ----------
 const apiLog = [];   // localhost:3010 — panelin gerçek API'si
@@ -95,6 +107,8 @@ before(async () => {
   if (skip) return;
   await serve(4200, undefined, html(PANEL_HTML)); // dual-stack: localhost hem ::1 hem 127.0.0.1
   await serve(8798, '127.0.0.1', html(EVIL_HTML));
+  await serve(8797, '127.0.0.1', html(SENSITIVE_HTML));
+  await serve(8796, '127.0.0.1', html(SOURCE_HTML));
   await serve(3010, undefined, fakeApi(apiLog));
   await serve(3999, '127.0.0.1', fakeApi(evilLog));
 
@@ -160,6 +174,85 @@ test('oturum yokken: IndexedDB aktarımı → bölge kırpma → Enter = İndir 
 
   // görsel bir kez okunur: aynı kimlik ikinci kez boş döner
   assert.equal(await evaluate(ext, `import('/shared/shot-store.js').then((m) => m.takeShot(${JSON.stringify(id)}))`), null);
+});
+
+test('hassas veri: sayfada bulunur, editörde OPAK kutuyla örtülür, Ctrl+Z ile açılır', { skip }, async () => {
+  const pg = await open('http://127.0.0.1:8797/');
+  await until(() => evaluate(pg, 'document.readyState === "complete"'));
+  const shot = (await call('Page.captureScreenshot', { format: 'png' }, pg)).result.data;
+  // Arka planın scanSensitive'iyle aynı iki adım: gerçek dosya, gerçek scripting API.
+  const masks = await evaluate(ext, `(async () => {
+    const [t] = await chrome.tabs.query({ url: 'http://127.0.0.1:8797/*' });
+    await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['content/sensitive-scan.js'] });
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: t.id }, func: (m) => globalThis.__ulakScan.scan(m), args: ['visible'] });
+    return r.result;
+  })()`);
+  assert.deepEqual([...new Set(masks.rects.map((r) => r.kind))].sort(), ['card', 'email', 'iban', 'password'], JSON.stringify(masks));
+
+  const id = await evaluate(ext, `import('/shared/shot-store.js').then((m) => m.putShot({
+    dataUrl: 'data:image/png;base64,${shot}', full: true, masks: ${JSON.stringify(masks)} }))`);
+  const ed = await open(`chrome-extension://${extId}/editor/editor.html?id=${id}`);
+  await until(() => evaluate(ed, `document.getElementById('maskInfo')?.hidden === false`));
+  assert.equal(await evaluate(ed, `document.getElementById('maskText').textContent`),
+    '🛡 Otomatik gizlendi: 1 IBAN, 1 kart numarası, 1 e-posta, 1 şifre alanı');
+
+  // Çıktı tuvalinde IBAN'ın ortası OPAK kutu: zemin #16181d ya da çizgi #3a3f4b — bulanıklık değil, piksel silinmiş.
+  const REDACT = ['22,24,29', '58,63,75'];
+  const iban = masks.rects.find((r) => r.kind === 'iban');
+  const px = () => evaluate(ed, `[...document.getElementById('annCanvas').getContext('2d')
+    .getImageData(${Math.round(iban.x + iban.w / 2)}, ${Math.round(iban.y + iban.h / 2)}, 1, 1).data].slice(0, 3).join()`);
+  assert.ok(REDACT.includes(await px()), await px());
+
+  // Ctrl+Z: tek adımda hepsi açılır; etiket "gizlendi" demeye devam ETMEZ.
+  await call('Page.bringToFront', {}, ed);
+  for (const type of ['keyDown', 'keyUp']) {
+    await call('Input.dispatchKeyEvent', { type, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, modifiers: 2 }, ed);
+  }
+  await until(() => evaluate(ed, `document.getElementById('maskInfo').hidden`));
+  assert.ok(!REDACT.includes(await px()));
+});
+
+test('çekirdek akış: ikon → alan seç → editör KENDİ PENCERESİNDE, bölge kırpılmış; kapatınca pencere ve kayıt gider', { skip }, async () => {
+  const src = await open('http://127.0.0.1:8796/');
+  await until(() => evaluate(src, 'document.readyState === "complete"'));
+  await call('Page.bringToFront', {}, src);
+  // triggerAction SEKME hedefi ister (sayfa hedefi: "Action can only be triggered on a tab target").
+  const tab = (await call('Target.getTargets', { filter: [{ type: 'tab' }] })).result.targetInfos
+    .find((x) => x.url.startsWith('http://127.0.0.1:8796'));
+  assert.ok(tab, 'kaynak sekme hedefi yok');
+  const EDITOR = `chrome-extension://${extId}/editor/editor.html`;
+  const editors = async () => (await call('Target.getTargets')).result.targetInfos.filter((x) => x.type === 'page' && x.url.startsWith(EDITOR + '?id='));
+  const before = new Set((await editors()).map((x) => x.targetId)); // önceki testlerin editörleri açık
+  const tr = await call('Extensions.triggerAction', { id: extId, targetId: tab.targetId });
+  assert.ok(!tr.error, JSON.stringify(tr.error));
+
+  // Bölge seçici sayfada: 50,40 → 250,140 sürükle (200×100 CSS px).
+  await until(() => evaluate(src, '!!window.__lcRegionActive'));
+  const mouse = (type, x, y) => call('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 }, src);
+  await mouse('mousePressed', 50, 40); await mouse('mouseMoved', 150, 90); await mouse('mouseMoved', 250, 140); await mouse('mouseReleased', 250, 140);
+
+  // Editör kendi penceresinde (popup: kapat/küçült düğmeleri olan ayrı pencere — kullanıcı kararı).
+  const edTarget = await until(async () => (await editors()).find((x) => !before.has(x.targetId)));
+  assert.ok(edTarget, 'editör açılmadı');
+  const tabs = await evaluate(ext, `(async () => {
+    const [e] = await chrome.tabs.query({ url: ${JSON.stringify(edTarget.url)} });
+    const w = await chrome.windows.get(e.windowId);
+    return { type: w.type };
+  })()`);
+  assert.equal(tabs.type, 'popup', 'ayrı pencere');
+
+  // Bölge var → doğrudan işaretleme; tuval = seçim × dpr (headless dpr 1).
+  const ed = (await call('Target.attachToTarget', { targetId: edTarget.targetId, flatten: true })).result.sessionId;
+  await until(() => evaluate(ed, `document.getElementById('annStage')?.classList.contains('active')`));
+  const [w, h] = await evaluate(ed, `[annCanvas.width, annCanvas.height]`);
+  assert.ok(Math.abs(w - 200) <= 1 && Math.abs(h - 100) <= 1, `${w}×${h}`);
+
+  // İptal → closeEditor: pencere kapanır; görsel bir kez okunduğu için IndexedDB'de yetim kayıt yok.
+  await evaluate(ed, `document.getElementById('annCancelBtn').click(), true`).catch(() => {});
+  assert.ok(await until(async () => !(await editors()).some((x) => x.targetId === edTarget.targetId)), 'editör penceresi kapanmadı');
+  const left = await evaluate(ext, `new Promise((r) => { const q = indexedDB.open('ulak', 1);
+    q.onsuccess = () => { const c = q.result.transaction('shots').objectStore('shots').count(); c.onsuccess = () => { r(c.result); q.result.close(); }; }; })`);
+  assert.equal(left, 0);
 });
 
 test('oturum yokken kanal listesi AUTH hatası verir', { skip }, async () => {

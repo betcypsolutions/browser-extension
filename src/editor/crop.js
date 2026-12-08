@@ -22,18 +22,28 @@ function cropToDataUrl({ sx, sy, sw, sh }) {
   return canvas.toDataURL('image/png');
 }
 
-/** Sayfada seçilmiş bölge (CSS pikseli) → dataURL. */
+// Kırpma işlevleri {dataUrl, rect} döner: rect (görseldeki kırpım) hassas alan
+// kutularını kırpılmış görsele taşımak için gerekir.
+
+/** Görselin tamamı (yeniden kodlamadan). */
+export function cropNone() {
+  return { dataUrl: shotEl.src, rect: { sx: 0, sy: 0, sw: shotEl.naturalWidth, sh: shotEl.naturalHeight } };
+}
+
+/** Sayfada seçilmiş bölge (CSS pikseli). */
 export function cropRegion(region) {
   const W = shotEl.naturalWidth, H = shotEl.naturalHeight;
   const k = regionScale(region, W, H);
-  return cropToDataUrl(pixelRect(region.x, region.y, region.w, region.h, k.sx, k.sy, W, H));
+  const rect = pixelRect(region.x, region.y, region.w, region.h, k.sx, k.sy, W, H);
+  return { dataUrl: cropToDataUrl(rect), rect };
 }
 
-/** Elle seçilen alan → dataURL. Seçim yok / çok küçükse tüm görüntü (yeniden kodlamadan). */
+/** Elle seçilen alan. Seçim yok / çok küçükse tüm görüntü. */
 export function cropManual() {
   const W = shotEl.naturalWidth, H = shotEl.naturalHeight;
-  if (!sel || sel.w <= 6 || sel.h <= 6) return shotEl.src;
-  return cropToDataUrl(pixelRect(sel.x, sel.y, sel.w, sel.h, W / shotEl.clientWidth, H / shotEl.clientHeight, W, H));
+  if (!sel || sel.w <= 6 || sel.h <= 6) return cropNone();
+  const rect = pixelRect(sel.x, sel.y, sel.w, sel.h, W / shotEl.clientWidth, H / shotEl.clientHeight, W, H);
+  return { dataUrl: cropToDataUrl(rect), rect };
 }
 
 function drawSel() {
