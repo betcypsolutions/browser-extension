@@ -3,7 +3,7 @@
 // geri al/ileri al history.js'te.
 import { $, gotoStage } from '../ui.js';
 import {
-  KIND, drawShape, drawSpotlight, hits, shapeAt, rectFrom, constrain, defaultControl, bounds, moveShape, handles, dragHandle,
+  KIND, drawShape, drawSpotlight, blurPx, hits, shapeAt, rectFrom, constrain, defaultControl, bounds, moveShape, handles, dragHandle,
 } from './shapes.js';
 import { createHistory } from './history.js';
 import { openTextInput } from './text-input.js';
@@ -30,7 +30,7 @@ function changed() { if (onChange) onChange(annShapes.filter((s) => s.auto)); }
 // biri değişirse öbürü de değişmeli.
 const TOOL_KEYS = {
   v: 'select', p: 'pen', h: 'highlight', a: 'arrow', l: 'line', r: 'rect', o: 'ellipse', t: 'text', n: 'step', b: 'redact',
-  s: 'spot', z: 'zoom',
+  s: 'spot', z: 'zoom', u: 'blur',
 };
 const TEXT_SCALE = { s: 0.7, m: 1, l: 1.5, xl: 2.2 };
 
@@ -146,7 +146,9 @@ export function openAnnotate(dataUrl, masks) {
   const img = new Image();
   img.onload = () => {
     annBase = img;
-    srcKey = ''; // aynı boyda yeni görsel: gizlenmiş kaynak önbelleği eskisini göstermesin
+    // Aynı boyda yeni görsel: türetilmiş önbellekler (gizlenmiş kaynak + bulanık kopyası) BİRLİKTE sıfırlanır —
+    // yeniden hesaplanan anahtar eski metnin aynısı olabilir, anahtar görselin kimliğini taşımaz.
+    srcKey = ''; blurKey = '';
     annCanvas.width = img.naturalWidth;
     annCanvas.height = img.naturalHeight;
     annShapes = (masks || []).map((m) => ({ type: 'redact', auto: true, kind: m.kind, x: m.x, y: m.y, w: m.w, h: m.h }));
@@ -173,10 +175,25 @@ function redrawAnn(withUi = true) {
   annCtx.clearRect(0, 0, annCanvas.width, annCanvas.height);
   if (annBase) annCtx.drawImage(annBase, 0, 0, annCanvas.width, annCanvas.height);
   const all = annCurrent ? [...annShapes, annCurrent] : annShapes;
-  const src = all.some((s) => s.type === 'spot' || s.type === 'zoom') ? redactedSource(all) : null;
-  drawSpotlight(annCtx, all.filter((s) => s.type === 'spot'), src); // işaretlemeler kararmasın: önce
+  const src = all.some((s) => ['spot', 'zoom', 'blur'].includes(s.type)) ? redactedSource(all) : null;
+  const spots = all.filter((s) => s.type === 'spot');
+  drawSpotlight(annCtx, spots, src, spots[0]?.sstyle === 'blur' ? blurredSource(src) : null); // işaretlemeler kararmasın: önce
   for (const s of all) drawShape(annCtx, s, src);
   if (withUi && selected) drawSelection(selected);
+}
+
+/** Spot dışı için gizlenmiş kaynağın bulanık kopyası; yalnız kaynak (gizlemeler/boyut) değişince yeniden üretilir. */
+let blurCanvas = null, blurKey = '';
+function blurredSource(src) {
+  const px = blurPx(src.width, 'l'), key = srcKey + '|' + px;
+  if (!blurCanvas) blurCanvas = document.createElement('canvas');
+  if (key !== blurKey) {
+    blurCanvas.width = src.width; blurCanvas.height = src.height;
+    const g = blurCanvas.getContext('2d');
+    g.filter = 'blur(' + px + 'px)'; g.drawImage(src, 0, 0);
+    blurKey = key;
+  }
+  return blurCanvas;
 }
 
 /**
@@ -487,6 +504,8 @@ export async function initAnnotate() {
   annCanvas.addEventListener('pointercancel', finishAnn);
   annCanvas.addEventListener('dblclick', onDoubleClick);
   initViewZoom();
+  // Gömülü yazı tipleri ilk kullanımda yüklenir; yüklenmeden çizilen yazı yedek yazı tipiyle kalırdı.
+  document.fonts.addEventListener('loadingdone', () => redrawAnn());
 
   const saved = await loadPrefs();
   selectTool(saved && document.querySelector(`.tool[data-tool="${saved}"]`) ? saved : annTool);

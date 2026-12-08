@@ -63,18 +63,20 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki çubukta araçlar, he
 | Araç (kısayol) | İşlev |
 |------|-------|
 | Seç ve düzenle (**V**) | Bir şekle tıkla: **taşı**, köşesinden **boyutlandır** (metin, numara ve kalem dahil), rengini/kalınlığını/stilini değiştir. Üst üste binen şekillerde **aynı yere tekrar tıkla**: alttakini seçer. **[ / ]** arkaya/öne al · **Delete** sil · **Ctrl+D** çoğalt · **ok tuşları** kaydır (Shift ile 10×) · **Esc** seçimi bırak |
-| Kalem (**P**) | Serbest çizim |
+| Kalem (**P**) | Serbest çizim. 5 çeşit: **düz**, **fırça** (hızlı çizdiğin yer incelir), **keçeli**, **neon** (parlayan), **noktalı** |
 | Fosforlu (**H**) | Yarı saydam vurgu |
 | Ok (**A**) | Tek uçlu, çift uçlu ya da **eğri** ok (eğriyi ortadaki noktadan bükersin) |
 | Düz çizgi (**L**) | Ok başı olmayan çizgi |
-| Kutu (**R**) · Daire (**O**) | İçi boş, **yarı saydam** ya da dolu; düz ya da **kesik** çizgi |
-| Metin (**T**) | Tıkla, yaz, **Enter** (vazgeç: Esc). 4 yazı tipi (düz, tırnaklı, daktilo, el yazısı), 4 boyut — ya da **köşesinden çekerek istediğin boyut**; **konturlu**, **etiket** (renkli zemin) ya da sade. **Çift tıkla: düzenle**, sürükle: taşı |
+| Kutu (**R**) · Daire (**O**) | İçi boş, **yarı saydam** ya da dolu; düz ya da **kesik** çizgi; kutuda **keskin** ya da **yuvarlak** köşe |
+| Metin (**T**) | Tıkla, yaz, **Enter** (vazgeç: Esc). 8 yazı tipi (düz, zarif, daktilo, el yazısı, yuvarlak, başlık, süslü, samimi — menüde her biri kendi görünüşüyle), 4 boyut — ya da **köşesinden çekerek istediğin boyut**; **konturlu**, **etiket** (renkli zemin) ya da sade. **Çift tıkla: düzenle**, sürükle: taşı |
 | Numaralı adım (**N**) | Tıkladıkça **1, 2, 3…** rozet bırakır |
 | Gizle (**B**) | Alanı **düz kutuyla** örter — bulanık değil, geri okunamaz. Kutuya tıkla: kaldır |
-| Spot ışığı (**S**) | Sürüklediğin alan aydınlık kalır, **gerisi kararır**. Birden çok spot olabilir |
+| Spot ışığı (**S**) | Sürüklediğin alan net kalır, **gerisi kararır ya da bulanıklaşır**. Birden çok spot olabilir |
+| Bulanıklaştır (**U**) | Sürüklediğin alanı **hafif, orta ya da güçlü** bulanıklaştırır — arka planı, dikkat dağıtan yerleri yumuşatmak için. **Hassas veri için değil:** bulanık yazı geri okunabilir, onun için **Gizle**'yi kullan |
 | Büyüteç (**Z**) | Altındaki görüntüyü daire içinde **2×, 3× ya da 4×** büyütür; taşıyınca yeni yeri büyütür |
 
 - **Renkler:** 8 hazır renk + **özel renk** (renk tekerleği).
+- **Saydamlık:** kalem, ok, çizgi, kutu, daire, metin ve numarada **%100 / %70 / %40**.
 - Yeni çizdiğin şekil **seçili gelir**: köşesinden hemen büyütebilir, rengini değiştirebilirsin.
 - **Fotoğrafı yakınlaştır:** **fare tekerleği** (imlecin olduğu yere), **Ctrl +** / **Ctrl −**, çubuktaki **− % +**; yüzdeye tıkla ya da **Ctrl+0**: sığdır. Tekerlek yakınlaştırdığı için **kaydırmak için Boşluk basılıyken sürükle** (ya da orta tuşla sürükle; Shift+tekerlek yana kaydırır). Çıktı görselin boyu değişmez.
 - **Shift** basılıyken: kutu **kare**, daire **tam daire**, ok/çizgi **45°'lik açılar**.

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ulak — Ekran Görüntüsü</title>
+  <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/header.css" />
   <link rel="stylesheet" href="css/stage.css" />
@@ -40,6 +41,15 @@
     <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8M10.5 8v5M8 10.5h5"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-blur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="1.6 2.4"/><circle cx="12" cy="12" r="4.5" stroke-dasharray="1.2 1.8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-ps-solid" viewBox="0 0 34 20"><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="2"/></symbol>
+    <symbol id="i-ps-brush" viewBox="0 0 34 20"><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="0.9"/><path d="M6 8.5c2-3 4-2.5 6 1.5s5 6 8 2" stroke-width="3.4"/></symbol>
+    <symbol id="i-ps-marker" viewBox="0 0 34 20"><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="4.2" stroke-linecap="square" stroke-linejoin="bevel" opacity="0.85"/></symbol>
+    <symbol id="i-ps-neon" viewBox="0 0 34 20"><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="6" opacity="0.28"/><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="1.6"/></symbol>
+    <symbol id="i-ps-dotted" viewBox="0 0 34 20"><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="2.8" stroke-dasharray="0.01 4.4"/></symbol>
+    <symbol id="i-corner-sharp" viewBox="0 0 24 24"><path d="M5 19V5h14"/></symbol>
+    <symbol id="i-corner-round" viewBox="0 0 24 24"><path d="M5 19v-7a7 7 0 0 1 7-7h7"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -95,6 +105,7 @@
           <button type="button" class="tool" data-tool="redact" aria-pressed="false" aria-label="Gizle (B)"><svg class="i" aria-hidden="true"><use href="#i-redact"/></svg><span class="tip">Gizle<kbd>B</kbd><small>Düz kutu, geri okunamaz</small></span></button>
           <button type="button" class="tool" data-tool="spot" aria-pressed="false" aria-label="Spot ışığı (S)"><svg class="i" aria-hidden="true"><use href="#i-spot"/></svg><span class="tip">Spot ışığı<kbd>S</kbd><small>Seçtiğin alan dışı kararır</small></span></button>
           <button type="button" class="tool" data-tool="zoom" aria-pressed="false" aria-label="Büyüteç (Z)"><svg class="i" aria-hidden="true"><use href="#i-zoom"/></svg><span class="tip">Büyüteç<kbd>Z</kbd><small>Altındakini büyütür · Shift: tam daire</small></span></button>
+          <button type="button" class="tool" data-tool="blur" aria-pressed="false" aria-label="Bulanıklaştır (U)"><svg class="i" aria-hidden="true"><use href="#i-blur"/></svg><span class="tip">Bulanıklaştır<kbd>U</kbd><small>Arka planı yumuşatır · hassas veri için Gizle</small></span></button>
         </div>
         <span class="dock-sep" aria-hidden="true"></span>
         <div class="dock-group">
@@ -125,10 +136,21 @@
           <button type="button" class="w" data-w="3.5" aria-pressed="false" aria-label="Kalın" title="Kalın"><span class="dot"></span></button>
           <button type="button" class="w" data-w="5.5" aria-pressed="false" aria-label="Çok kalın" title="Çok kalın"><span class="dot"></span></button>
         </div>
+        <div class="dock-group" data-group="pstyle" aria-label="Kalem çeşidi">
+          <button type="button" class="opt" data-opt="pstyle" data-val="solid" aria-pressed="false" aria-label="Düz kalem" title="Düz kalem"><svg class="i" aria-hidden="true"><use href="#i-ps-solid"/></svg></button>
+          <button type="button" class="opt" data-opt="pstyle" data-val="brush" aria-pressed="false" aria-label="Fırça — hızlı çizilen yer incelir" title="Fırça — hızlı çizilen yer incelir"><svg class="i" aria-hidden="true"><use href="#i-ps-brush"/></svg></button>
+          <button type="button" class="opt" data-opt="pstyle" data-val="marker" aria-pressed="false" aria-label="Keçeli kalem" title="Keçeli kalem"><svg class="i" aria-hidden="true"><use href="#i-ps-marker"/></svg></button>
+          <button type="button" class="opt" data-opt="pstyle" data-val="neon" aria-pressed="false" aria-label="Neon" title="Neon"><svg class="i" aria-hidden="true"><use href="#i-ps-neon"/></svg></button>
+          <button type="button" class="opt" data-opt="pstyle" data-val="dotted" aria-pressed="false" aria-label="Noktalı" title="Noktalı"><svg class="i" aria-hidden="true"><use href="#i-ps-dotted"/></svg></button>
+        </div>
         <div class="dock-group" data-group="fill" aria-label="Dolgu">
           <button type="button" class="opt" data-opt="fill" data-val="none" aria-pressed="false" aria-label="İçi boş" title="İçi boş"><svg class="i" aria-hidden="true"><use href="#i-fill-none"/></svg></button>
           <button type="button" class="opt" data-opt="fill" data-val="soft" aria-pressed="false" aria-label="Yarı saydam dolgu" title="Yarı saydam dolgu"><svg class="i" aria-hidden="true"><use href="#i-fill-soft"/></svg></button>
           <button type="button" class="opt" data-opt="fill" data-val="solid" aria-pressed="false" aria-label="Dolu" title="Dolu"><svg class="i" aria-hidden="true"><use href="#i-fill-solid"/></svg></button>
+        </div>
+        <div class="dock-group" data-group="corner" aria-label="Köşe">
+          <button type="button" class="opt" data-opt="corner" data-val="sharp" aria-pressed="false" aria-label="Keskin köşe" title="Keskin köşe"><svg class="i" aria-hidden="true"><use href="#i-corner-sharp"/></svg></button>
+          <button type="button" class="opt" data-opt="corner" data-val="round" aria-pressed="false" aria-label="Yuvarlak köşe" title="Yuvarlak köşe"><svg class="i" aria-hidden="true"><use href="#i-corner-round"/></svg></button>
         </div>
         <div class="dock-group" data-group="dash" aria-label="Çizgi">
           <button type="button" class="opt" data-opt="dash" data-val="solid" aria-pressed="false" aria-label="Düz çizgi" title="Düz çizgi"><svg class="i" aria-hidden="true"><use href="#i-dash-solid"/></svg></button>
@@ -139,16 +161,37 @@
           <button type="button" class="opt" data-opt="head" data-val="both" aria-pressed="false" aria-label="Çift uçlu ok" title="Çift uçlu ok"><svg class="i" aria-hidden="true"><use href="#i-head-both"/></svg></button>
           <button type="button" class="opt" data-opt="head" data-val="curve" aria-pressed="false" aria-label="Eğri ok — ortadaki noktadan bük" title="Eğri ok — ortadaki noktadan bük"><svg class="i" aria-hidden="true"><use href="#i-head-curve"/></svg></button>
         </div>
-        <div class="dock-group" data-group="tfont" aria-label="Yazı tipi">
-          <button type="button" class="opt tf tf-sans" data-opt="tfont" data-val="sans" aria-pressed="false" title="Düz yazı">Aa</button>
-          <button type="button" class="opt tf tf-serif" data-opt="tfont" data-val="serif" aria-pressed="false" title="Tırnaklı yazı">Aa</button>
-          <button type="button" class="opt tf tf-mono" data-opt="tfont" data-val="mono" aria-pressed="false" title="Daktilo yazısı">Aa</button>
-          <button type="button" class="opt tf tf-hand" data-opt="tfont" data-val="hand" aria-pressed="false" title="El yazısı">Aa</button>
+        <div class="dock-group pop-group" data-group="tfont" aria-label="Yazı tipi">
+          <button type="button" class="pop-trigger" id="fontTrigger" popovertarget="fontMenu" aria-haspopup="menu" title="Yazı tipi"><span class="pop-label" id="fontLabel">Düz</span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <div class="pop-menu" id="fontMenu" role="menu" popover>
+            <button type="button" class="opt font-item tf-sans" data-opt="tfont" data-val="sans" aria-pressed="false" role="menuitemradio">Düz</button>
+            <button type="button" class="opt font-item tf-serif" data-opt="tfont" data-val="serif" aria-pressed="false" role="menuitemradio">Zarif</button>
+            <button type="button" class="opt font-item tf-mono" data-opt="tfont" data-val="mono" aria-pressed="false" role="menuitemradio">Daktilo</button>
+            <button type="button" class="opt font-item tf-hand" data-opt="tfont" data-val="hand" aria-pressed="false" role="menuitemradio">El yazısı</button>
+            <button type="button" class="opt font-item tf-round" data-opt="tfont" data-val="round" aria-pressed="false" role="menuitemradio">Yuvarlak</button>
+            <button type="button" class="opt font-item tf-head" data-opt="tfont" data-val="head" aria-pressed="false" role="menuitemradio">Başlık</button>
+            <button type="button" class="opt font-item tf-script" data-opt="tfont" data-val="script" aria-pressed="false" role="menuitemradio">Süslü</button>
+            <button type="button" class="opt font-item tf-friendly" data-opt="tfont" data-val="friendly" aria-pressed="false" role="menuitemradio">Samimi</button>
+          </div>
         </div>
         <div class="dock-group" data-group="zlevel" aria-label="Büyütme">
           <button type="button" class="opt" data-opt="zlevel" data-val="2" aria-pressed="false" title="2 kat büyüt">2×</button>
           <button type="button" class="opt" data-opt="zlevel" data-val="3" aria-pressed="false" title="3 kat büyüt">3×</button>
           <button type="button" class="opt" data-opt="zlevel" data-val="4" aria-pressed="false" title="4 kat büyüt">4×</button>
+        </div>
+        <div class="dock-group" data-group="blevel" aria-label="Bulanıklık">
+          <button type="button" class="opt" data-opt="blevel" data-val="s" aria-pressed="false" aria-label="Hafif bulanık" title="Hafif bulanık"><span class="opt-txt">Hafif</span></button>
+          <button type="button" class="opt" data-opt="blevel" data-val="m" aria-pressed="false" aria-label="Orta bulanık" title="Orta bulanık"><span class="opt-txt">Orta</span></button>
+          <button type="button" class="opt" data-opt="blevel" data-val="l" aria-pressed="false" aria-label="Güçlü bulanık" title="Güçlü bulanık"><span class="opt-txt">Güçlü</span></button>
+        </div>
+        <div class="dock-group" data-group="sstyle" aria-label="Dışarısı">
+          <button type="button" class="opt" data-opt="sstyle" data-val="dim" aria-pressed="false" aria-label="Dışarısı kararır" title="Dışarısı kararır"><span class="opt-txt">Karart</span></button>
+          <button type="button" class="opt" data-opt="sstyle" data-val="blur" aria-pressed="false" aria-label="Dışarısı bulanıklaşır" title="Dışarısı bulanıklaşır"><span class="opt-txt">Bulanık</span></button>
+        </div>
+        <div class="dock-group" data-group="alpha" aria-label="Saydamlık">
+          <button type="button" class="opt" data-opt="alpha" data-val="1" aria-pressed="false" aria-label="Tam opak" title="Tam opak"><span class="opt-txt">100%</span></button>
+          <button type="button" class="opt" data-opt="alpha" data-val="0.7" aria-pressed="false" aria-label="%70 opak" title="%70 opak"><span class="opt-txt">70%</span></button>
+          <button type="button" class="opt" data-opt="alpha" data-val="0.4" aria-pressed="false" aria-label="%40 opak" title="%40 opak"><span class="opt-txt">40%</span></button>
         </div>
         <div class="dock-group" data-group="tsize" aria-label="Yazı boyutu">
           <button type="button" class="opt" data-opt="tsize" data-val="s" aria-pressed="false" aria-label="Küçük yazı" title="Küçük yazı"><span class="ta ta-s">A</span></button>
@@ -162,7 +205,8 @@
           <button type="button" class="opt" data-opt="tstyle" data-val="plain" aria-pressed="false" aria-label="Sade" title="Sade"><span class="ta ts-plain">Aa</span></button>
         </div>
         <div class="dock-group dock-hint" data-group="hint-redact">Sürükle: örter · kutuya tıkla: kaldırır</div>
-        <div class="dock-group dock-hint" data-group="hint-spot">Sürükle: o alan aydınlık kalır, gerisi kararır</div>
+        <div class="dock-group dock-hint" data-group="hint-blur">Sürükle: o alan bulanıklaşır · hassas veri için Gizle (B)</div>
+        <div class="dock-group dock-hint" data-group="hint-spot">Sürükle: o alan net kalır, gerisi kararır ya da bulanıklaşır</div>
         <div class="dock-group dock-hint" data-group="hint-select">Tıkla: seç · tekrar tıkla: alttakini seç · Delete: sil · Ctrl+D: çoğalt · [ ] arkaya/öne</div>
       </div>
 

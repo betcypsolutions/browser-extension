@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hits, shapeAt, moveShape, handles, dragHandle, constrain, bounds, defaultControl } from '../../src/editor/annotate/shapes.js';
+import { hits, shapeAt, moveShape, handles, dragHandle, constrain, bounds, defaultControl, drawShape, FONTS } from '../../src/editor/annotate/shapes.js';
 
 const rect = (o = {}) => ({ type: 'rect', x: 100, y: 100, w: 200, h: 100, lw: 4, ...o });
 
@@ -86,4 +86,42 @@ test('kalem çizgisi köşeden ölçeklenir', () => {
   const s = structuredClone(pen);
   dragHandle(s, 'se', { x: 20, y: 40 }, pen, false, fakeCtx);
   assert.deepEqual(s.points, [{ x: 0, y: 0 }, { x: 20, y: 40 }]);
+});
+
+// Çizimi kaydeden sahte tuval: hangi kalınlıklar ve saydamlıkla çizildiğini görmek için.
+function recCtx() {
+  const log = { widths: [], alphas: [], fills: 0 };
+  const st = [];
+  const ctx = {
+    globalAlpha: 1, lineWidth: 1, canvas: { width: 600, height: 400 },
+    save() { st.push(ctx.globalAlpha); }, restore() { ctx.globalAlpha = st.pop(); },
+    stroke() { log.widths.push(ctx.lineWidth); log.alphas.push(ctx.globalAlpha); },
+    fill() { log.fills++; log.alphas.push(ctx.globalAlpha); },
+    fillRect() { log.alphas.push(ctx.globalAlpha); },
+  };
+  for (const m of ['strokeRect', 'beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'rect', 'roundRect', 'ellipse', 'setLineDash', 'clip', 'drawImage', 'translate', 'rotate', 'closePath', 'arc']) ctx[m] = () => {};
+  return { ctx, log };
+}
+const wave = (n, step) => Array.from({ length: n }, (_, i) => ({ x: i * step, y: (i % 2) * 3 }));
+
+test('kalem çeşitleri: fırça hızlı çizilen yerde incelir, keçeli kalındır, hepsi çizilir', () => {
+  const pen = (pstyle, points) => { const { ctx, log } = recCtx(); drawShape(ctx, { type: 'pen', color: '#f00', lw: 4, pstyle, points }); return log; };
+  const slow = pen('brush', wave(30, 2)), fast = pen('brush', wave(30, 40));
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  assert.ok(avg(slow.widths) > avg(fast.widths) * 1.5, `yavaş ${avg(slow.widths)} > hızlı ${avg(fast.widths)}`);
+  assert.ok(pen('marker', wave(5, 10)).widths[0] > 4, 'keçeli düz kalemden kalın');
+  for (const st of ['solid', 'neon', 'dotted', undefined]) assert.ok(pen(st, wave(5, 10)).widths.length > 0, String(st));
+});
+
+test('saydamlık şekle uygulanır; gizleme HER ZAMAN opak (saydam gizleme sırrı gösterirdi)', () => {
+  const box = { x: 0, y: 0, w: 50, h: 50, lw: 2, color: '#f00', alpha: '0.4' };
+  let r = recCtx(); drawShape(r.ctx, { ...box, type: 'rect', fill: 'solid' });
+  assert.ok(r.log.alphas.every((a) => a <= 0.4 + 1e-9), JSON.stringify(r.log.alphas));
+  r = recCtx(); drawShape(r.ctx, { ...box, type: 'redact' });
+  assert.ok(r.log.alphas.length && r.log.alphas.every((a) => a === 1), JSON.stringify(r.log.alphas));
+});
+
+test('bulanıklaştır kutusu içinden yakalanır; her yazı tipinin çubukta adı var', () => {
+  assert.equal(hits(null, { type: 'blur', x: 0, y: 0, w: 100, h: 100 }, { x: 50, y: 50 }, 4), true);
+  for (const [k, f] of Object.entries(FONTS)) assert.ok(f.label && f.family && f.w, k);
 });

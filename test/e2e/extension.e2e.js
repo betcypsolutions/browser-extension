@@ -341,7 +341,7 @@ test('seç ve düzenle: çiz → seç → köşeden büyüt → renk → sil →
   assert.equal(exported, 0, 'çıktıda seçim rengi yok');
 });
 
-test('E9: büyüteç gizlenen veriyi göremez — hangi sırayla çizilirse çizilsin çıktıda sır yok', { skip }, async () => {
+test('E9: büyüteç, spot ve bulanıklaştırma gizlenen veriyi göremez — hangi sırayla çizilirse çizilsin çıktıda sır yok', { skip }, async () => {
   const id = await evaluate(ext, `(async () => {
     const c = new OffscreenCanvas(600, 400); const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 400); g.fillStyle = '#ff0000'; g.fillRect(220, 180, 160, 40); // "sır"
@@ -375,6 +375,10 @@ test('E9: büyüteç gizlenen veriyi göremez — hangi sırayla çizilirse çiz
     let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 80 && d[i + 2] < 80) n++; return n;
   })()`);
   await evaluate(ed, `document.querySelector('.sw[data-color="#111111"]').click(), true`); // mercek halkası kırmızı olmasın
+  await key('u', 'KeyU');
+  await drag([180, 140], [420, 260]);
+  assert.ok(await redOut() > 1000, 'kontrol: gizlemesiz bulanıklaştırma sırrın ortasını kırmızı bırakır (ölçü bir şey görüyor)');
+  await key('z', 'KeyZ', 2);
   await key('z', 'KeyZ');
   await drag([250, 150], [350, 250]);
   assert.ok(await redOut() > 6400, 'kontrol: gizlemesiz büyüteç sırrı büyütür (ölçü bir şey görüyor)');
@@ -390,6 +394,9 @@ test('E9: büyüteç gizlenen veriyi göremez — hangi sırayla çizilirse çiz
   await key('s', 'KeyS');
   await drag([200, 160], [400, 240]);                      // spot da gizlenmiş kaynaktan
   assert.equal(await redOut(), 0, 'spot ışığı da sırrı geri getirmemeli');
+  await key('u', 'KeyU');
+  await drag([180, 140], [420, 260]);                      // bulanıklaştır da gizlenmiş kaynaktan
+  assert.equal(await redOut(), 0, 'bulanıklaştırma sırrı geri getirmemeli');
 });
 
 test('üst üste şekiller: tekrar tık alttakini seçer, ] öne alır; Ctrl+= yakınlaştırır, çizim doğru yere düşer', { skip }, async () => {

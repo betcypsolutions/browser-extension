@@ -61,6 +61,8 @@ src/                      ← tarayıcıya doğrudan yüklenir, imzalanır, zip'
     editor.html · main.js (giriş, kısayollar) · ui.js · state.js
     crop.js · crop-math.js · lightbox.js · output.js · diag.js · window-fit.js
     css/                  base · header · stage · annotate · picker · overlay (ekran ekran)
+    fonts/                editörün yazı tipleri (woff2, latin + latin-ext, OFL.txt): her makinede
+                          aynı görünsün diye eklentinin içinde; fonts.css ↔ shapes.js FONTS
     annotate/             işaretleme: annotate.js (araç + fare + seçim) · options.js (alt çubuk
                           ayarları, FOR tablosu, hatırlama) · view-zoom.js (fotoğrafı
                           yakınlaştırma; yalnız görünüm) · shapes.js (her şeklin

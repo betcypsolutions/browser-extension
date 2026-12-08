@@ -35,6 +35,7 @@ async function output(kind) {
   const o = OUTPUT[kind];
   const btn = $(o.btn[currentStage()]);
   if (!btn) return;
+  await document.fonts.ready; // yeni seçilen yazı tipi yüklenmeden çıktı alınırsa yedek aileyle çıkardı
   const done = await o.fn(currentImage());
   flashBtn(btn, done ? o.ok : 'Olmadı', done);
 }
@@ -62,6 +63,7 @@ function onKeyDown(e) {
   // görünmüyor, kör bir eylem tetiklenmesin.
   // Tam ekran önizleme açıkken de yok — Esc'i lightbox kendisi dinler.
   if (overlayOpen() || isLightboxOpen() || isTyping(e.target)) return;
+  if (e.target.closest?.(':popover-open')) return; // açılır menü kendi tuşlarını (ok, Esc) kullanır
   const stage = currentStage();
   const mod = e.ctrlKey || e.metaKey;
   const k = (e.key || '').toLowerCase();   // otomatik doldurma key'siz keydown atar
@@ -124,7 +126,7 @@ async function init() {
   $('backBtn').onclick = () => gotoStage('ann');     // sohbet → işaretlemeye dön
   $('cropBtn').onclick = () => toAnnotate(cropManual());
   $('annFullBtn').onclick = () => openLightbox(annotatedDataUrl());
-  $('annNextBtn').onclick = () => { shot.dataUrl = annotatedDataUrl(); showPreviewAndPick(); };
+  $('annNextBtn').onclick = async () => { await document.fonts.ready; shot.dataUrl = annotatedDataUrl(); showPreviewAndPick(); };
 
   // Çıktı seçenekleri
   for (const id of ['copyBtn', 'annCopyBtn']) $(id).onclick = () => output('copy');
