@@ -4,6 +4,8 @@
   display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 0.35rem; padding: 0.3rem;
   background: rgba(22, 26, 38, 0.92); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--lift);
 }
+/* Ana çubuk alttakinin ÜSTÜNDE: ipuçları aşağı açılır, seçenek çubuğu onları örtüyordu (kullanıcı ekran görüntüsü, 8 Ara 2026). */
+.dock:not(.dock-sub) { z-index: 6; }
 #annStage .canvas-bg { padding-top: 1rem; }
 /* Alt çubuk: seçenekler, ana çubuğun hemen altında, daha sakin. */
 .dock-sub { margin-top: 0.4rem; padding: 0.2rem 0.3rem; min-height: 40px; background: rgba(16, 19, 28, 0.92); border-color: var(--border-soft); }
@@ -85,27 +87,35 @@
 .tf-sans { font-family: system-ui, sans-serif; font-weight: 700; }
 .tf-serif { font-family: 'Ulak Playfair', Georgia, serif; font-weight: 700; }
 .tf-mono { font-family: 'Ulak Mono', ui-monospace, monospace; font-weight: 700; }
-.tf-hand { font-family: 'Ulak Caveat', cursive; font-weight: 700; font-size: 1.25em; }
+.tf-hand { font-family: 'Ulak Caveat', cursive; font-weight: 700; --fs: 1.4; font-size: calc(1em * var(--fs)); }
 .tf-round { font-family: 'Ulak Comfortaa', sans-serif; font-weight: 700; }
-.tf-head { font-family: 'Ulak Bebas', Impact, sans-serif; font-size: 1.2em; letter-spacing: 0.03em; }
+.tf-head { font-family: 'Ulak Bebas', Impact, sans-serif; --fs: 1.3; font-size: calc(1em * var(--fs)); letter-spacing: 0.03em; }
 .tf-script { font-family: 'Ulak Pacifico', cursive; }
-.tf-friendly { font-family: 'Ulak Patrick', cursive; font-size: 1.15em; }
+.tf-friendly { font-family: 'Ulak Patrick', cursive; --fs: 1.2; font-size: calc(1em * var(--fs)); }
 
 /* Açılır seçici (yazı tipi): tetik ad + ok; menü tarayıcının üst katmanında (popover) — kaydırılan
    dar çubukta kesilmez, dışarı tık/Esc kendiliğinden kapatır. Konumu annotate.js placePopover. */
 .pop-trigger {
-  height: 32px; min-width: 112px; padding: 0 0.4rem 0 0.65rem; border: 0; border-radius: 8px; cursor: pointer;
+  height: 32px; width: 112px; padding: 0 0.4rem 0 0.65rem; border: 0; border-radius: 8px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: space-between; gap: 0.4rem;
   background: var(--card-2); color: var(--text); font-size: 14px; white-space: nowrap;
 }
 .pop-trigger:hover { box-shadow: inset 0 0 0 1px var(--border); }
 .pop-trigger .i { width: 15px; height: 15px; color: var(--muted); }
+.pop-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* sabit genişlikte uzun ad taşmasın */
 .pop-menu {
-  margin: 0; inset: auto; padding: 0.3rem; min-width: 168px; border: 1px solid var(--border); border-radius: 12px;
+  margin: 0; inset: auto; padding: 4px; width: 172px; border: 1px solid var(--border); border-radius: 10px;
   background: var(--card); color: var(--text); box-shadow: var(--lift);
 }
-.pop-menu:popover-open { display: grid; gap: 2px; }
-.pop-menu .font-item { width: 100%; height: 38px; justify-content: flex-start; padding: 0 0.75rem; font-size: 17px; color: var(--text); }
+.pop-menu:popover-open { display: grid; }
+.pop-menu .font-item {
+  width: 100%; height: 30px; justify-content: space-between; padding: 0 0.6rem; border-radius: 6px;
+  font-size: calc(15px * var(--fs, 1)); line-height: 1; color: var(--text);
+}
+.pop-menu .font-item:hover, .pop-menu .font-item:focus-visible { background: var(--card-2); outline: none; }
+/* Seçili: zemin değil, sağda ✓ — liste sakin kalır */
+.pop-menu .font-item.active { background: transparent; color: var(--ice); }
+.pop-menu .font-item.active::after { content: '✓'; font: 600 13px system-ui, sans-serif; }
 /* Kalem çeşidi: geniş önizleme — dalga çizgisi kalemin kendisi gibi görünür. */
 .opt[data-opt=pstyle] { width: 42px; }
 .opt[data-opt=pstyle] .i { width: 34px; height: 20px; }
