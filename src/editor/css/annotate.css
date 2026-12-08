@@ -92,3 +92,16 @@
   color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
 }
 .zoom-label:hover { background: var(--card-2); color: #fff; }
+
+/* Dar pencere: çubuklar satır KIRMAZ (kırılınca görsel %1'e iniyordu — kullanıcı ekran görüntüsü,
+   8 Ara 2026), yana kaydırılır. Kaydırılan kutu ipuçlarını keseceği için dar ekranda ipucu yok;
+   düğmelerin aria-label'ı ekran okuyucuya yine söyler. Pencere büyütülmez: kullanıcının düzeni.
+   ponytail: dar pencerede simge düğmenin adı fareyle görülemez (title yok); şikâyet gelirse bu
+   kuralda ipucunu position:fixed ile çiz. */
+@media (max-width: 820px) {
+  .dock { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; flex-shrink: 0; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-bottom: 0.5rem; }
+  .dock > *, .dock-group { flex: none; }
+  .dock .tip { display: none; }
+}
+/* Tuval hiçbir pencerede yok olmasın. */
+#annStage .canvas-bg { min-height: 110px; }
