@@ -51,7 +51,7 @@ src/                      ← tarayıcıya doğrudan yüklenir, imzalanır, zip'
     main.js               yalnız bağlar: ikon/kısayol/menü + mesaj yönlendirme
     capture.js            bölge / tam sayfa yakalama → editörü açar
     auth.js · auth-rules.js   oturum çözümü (token + API), izinli origin kontrolü
-    chat-api.js           backend çağrıları (kanal listesi, yükle + gönder)
+    chat-api.js           backend çağrıları (kanal + kişi listesi, kendi DM'ini aç, yükle + gönder)
     handoff.js            panele teslim ("sohbette onayla"), sohbeti açma
     state.js · notify.js
   content/                içerik scriptleri (modül OLAMAZ — kendi kendine yeterli)
@@ -131,6 +131,16 @@ iki manifest elle eşitleniyordu. Klasör = paket olunca liste ayrışamaz.
 4. **Sohbet seç:**
    - Liste **checkbox'sız**; sağ üstte **⊕ Çoklu seç**.
    - Mod: **✏️ Sohbette onayla** (varsayılan, tekli) / **⚡ Direkt gönder** — son seçim hatırlanır. Çoklu hep direkt.
+   - Bölümler: **Son · Kişiler · Gruplar · Şube hatları** (`picker/channels.js buildTargets`).
+
+### 4.2b Gönderim hedefleri (KONTRATLAR E10)
+`LIST_CHANNELS` = `GET /api/channels` + `GET /api/users` (paralel; kişi listesi alınamazsa `[]`).
+- **DM yalnız üyesi olduğum** (`sendableChannels`): sunucu super_admin'e gözetim için BÜTÜN DM'leri
+  döndürür; eklenti onları hedef yapmaz. Kim olduğum bilinmiyorsa hiç DM ve kişi yok.
+- **Kişi** seçilince hedef **kendi DM'im**: varsa o kanal, yoksa `OPEN_DM` → `POST /api/channels/dm
+  {otherUserId}` (sunucuda idempotent) → dönen kanal. Ben ve pasif kullanıcılar listede yok.
+- Gözlemci olunan **gruplar ve şube hatları** listede kalır (kullanıcı kararı, 8 Ara 2026).
+- **Tek uçuş:** yazışma açılırken ikinci tık yok sayılır (iki DM / iki gönderim olmasın).
 
 ### 4.3 Direkt gönder
 `SEND_SHOT` → `POST /api/upload/file` → her kanala `POST /api/channels/:id/messages`
@@ -256,7 +266,10 @@ Embed'in login sayfası + refresh cookie'si YOK → tek 401 oturumu öldürmemel
 ## 9. Roller
 
 Uzantı **rol-agnostik** — rol mantığı YOK. Erişim kararı tamamen backend'de:
-- `GET /api/channels` → kullanıcının görebildiği sohbetler (rol + üyelik).
+- `GET /api/channels` → kullanıcının görebildiği sohbetler (rol + üyelik). super_admin'e başkalarının
+  DM'leri de gelir (gözetim) — eklenti bunları hedef YAPMAZ (§4.2b, E10).
+- `GET /api/users` → kişi listesi (`@Roles admin, agent, casiyer`; super_admin hepsini kapsar).
+- `POST /api/channels/dm` → iki kişilik DM'i bul ya da aç (idempotent).
 - `POST /api/channels/:id/messages` → RolesGuard izin verir/403.
 
 Backend'de mesajlaşmaya izinli roller: `casiyer, admin, super_admin, agent`

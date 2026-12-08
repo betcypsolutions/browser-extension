@@ -68,7 +68,7 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki çubukta araçlar, he
 | Ok (**A**) | Tek uçlu, çift uçlu ya da **eğri** ok (eğriyi ortadaki noktadan bükersin) |
 | Düz çizgi (**L**) | Ok başı olmayan çizgi |
 | Kutu (**R**) · Daire (**O**) | İçi boş, **yarı saydam** ya da dolu; düz ya da **kesik** çizgi; kutuda **keskin** ya da **yuvarlak** köşe |
-| Metin (**T**) | Tıkla, yaz, **Enter** (vazgeç: Esc). 8 yazı tipi (düz, zarif, daktilo, el yazısı, yuvarlak, başlık, süslü, samimi — menüde her biri kendi görünüşüyle), 4 boyut — ya da **köşesinden çekerek istediğin boyut**; **konturlu**, **etiket** (renkli zemin) ya da sade. **Çift tıkla: düzenle**, sürükle: taşı |
+| Metin (**T**) | Tıkla, yaz, **Enter** (vazgeç: Esc) — yazı, çizileceği yerde ve seçtiğin yazı tipi/boy/renkle yazılır. 8 yazı tipi (düz, zarif, daktilo, el yazısı, yuvarlak, başlık, süslü, samimi — menüde her biri kendi görünüşüyle), 4 boyut — ya da **köşesinden çekerek istediğin boyut**; **konturlu**, **etiket** (renkli zemin) ya da sade. **Çift tıkla: düzenle**, sürükle: taşı |
 | Numaralı adım (**N**) | Tıkladıkça **1, 2, 3…** rozet bırakır |
 | Gizle (**B**) | Alanı **düz kutuyla** örter — bulanık değil, geri okunamaz. Kutuya tıkla: kaldır |
 | Spot ışığı (**S**) | Sürüklediğin alan net kalır, **gerisi kararır ya da bulanıklaşır**. Birden çok spot olabilir |
