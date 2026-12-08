@@ -28,6 +28,7 @@ export const MSG = Object.freeze({
   LIST_CHANNELS: 'LIST_CHANNELS',
   SEND_SHOT: 'SEND_SHOT',       // {channelIds, dataUrl, fileName, content}
   STAGE_SHOT: 'STAGE_SHOT',     // {channelId, dataUrl, fileName, content}
+  OPEN_DM: 'OPEN_DM',           // {userId} → {ok, channel}: kişiyle kendi birebir yazışmam
 });
 
 // storage.session anahtarları (yalnız uzantı içi).

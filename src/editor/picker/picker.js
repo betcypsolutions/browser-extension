@@ -2,15 +2,15 @@
 // Veri channels.js'te, gönderim send.js'te.
 import { api } from '../../shared/browser.js';
 import { LOCAL, ERR_AUTH } from '../../shared/contract.js';
-import { $, gotoStage, showLoginInline, icon } from '../ui.js';
+import { $, gotoStage, showLoginInline, icon, showToast, spinnerText, CLOSE_NONE, CLOSE_DISMISS } from '../ui.js';
 import { shot } from '../state.js';
 import { openLightbox } from '../lightbox.js';
-import { channelView, allChannels, recentList, fetchChannels } from './channels.js';
+import { targets, recentList, fetchChannels, resolveTarget } from './channels.js';
 import { sendTo, handoffToComposer, setPageContext } from './send.js';
 
 export { prefetchChannels } from './channels.js';
 
-const selectedIds = new Set(); // çoklu gönderim için işaretli kanal id'leri
+const selected = new Map();   // çoklu gönderim: hedef anahtarı ('c:12' kanal · 'u:7' kişi) → hedef
 let multiMode = false;        // çoklu seçim modu açık mı
 let sendMode = 'confirm';     // 'confirm' = sohbette onayla · 'direct' = anında gönder
 
@@ -24,7 +24,7 @@ function setEmpty(text) {
 
 function updateMultiBar() {
   const btn = $('sendSelBtn');
-  const n = selectedIds.size;
+  const n = selected.size;
   btn.style.display = (multiMode && n) ? 'inline-flex' : 'none';
   btn.textContent = 'Seçilenlere gönder (' + n + ')';
 }
@@ -55,7 +55,7 @@ function setMultiMode(on) {
   // modun zorlaması → hatırlanan moda (LOCAL.sendMode) yazılmaz.
   if (on) sendMode = 'direct';
   if (!on) {
-    selectedIds.clear();
+    selected.clear();
     document.querySelectorAll('.chat-item.selected').forEach((r) => r.classList.remove('selected'));
   }
   applyModeUI();
@@ -69,23 +69,42 @@ function setSendMode(mode) {
   api.storage.local.set({ [LOCAL.sendMode]: mode }).catch(() => { /* hatırlanmazsa varsayılan kalır */ });
 }
 
-function toggleSelect(id, row) {
-  if (selectedIds.has(id)) { selectedIds.delete(id); row.classList.remove('selected'); }
-  else { selectedIds.add(id); row.classList.add('selected'); }
+function toggleSelect(t, row) {
+  if (selected.has(t.key)) { selected.delete(t.key); row.classList.remove('selected'); }
+  else { selected.set(t.key, t); row.classList.add('selected'); }
   updateMultiBar();
 }
 
-// Tek sohbet seçildiğinde moda göre: onaylat (kutuya düşür) ya da anında gönder.
-function dispatchTo(ids) {
-  if (sendMode === 'confirm' && !multiMode && ids.length === 1) handoffToComposer(ids[0]);
-  else sendTo(ids);
+/**
+ * Hedefleri kanal id'lerine çevir (kişi → kendi DM'im, gerekirse açılır), sonra moda göre:
+ * tek hedef + onayla → panelin yazma kutusuna düşür; değilse anında gönder.
+ */
+let busy = false;
+async function dispatchTo(list) {
+  // TEK UÇUŞ: yazışma açılırken (OPEN_DM gidip gelirken) ekran boştu; ikinci tık/Enter iki eşzamanlı
+  // POST /channels/dm (sunucu "bul yoksa aç" → iki ayrı DM) ve iki gönderim demekti (yan oturum
+  // incelemesi, 8 Ara 2026). Bayrak + hemen açılan engelleyici gösterge.
+  if (busy) return;
+  busy = true;
+  try {
+    const ids = [];
+    if (list.some((t) => !t.channelId)) showToast('', spinnerText('Yazışma açılıyor…'), CLOSE_NONE);
+    for (const t of list) {
+      const id = await resolveTarget(t);
+      if (id && id.error) { showToast('err', '✕ "' + t.name + '" ile yazışma açılamadı · ' + id.error, CLOSE_DISMISS); return; }
+      ids.push(id);
+    }
+    if (sendMode === 'confirm' && !multiMode && ids.length === 1) await handoffToComposer(ids[0]);
+    else await sendTo(ids);
+  } finally { busy = false; }
 }
 
-function makeChatBtn(c, v) {
+function makeChatBtn(t) {
+  const v = t;
   const row = document.createElement('button');
   row.type = 'button';
-  row.className = 'chat-item' + (selectedIds.has(c.id) ? ' selected' : '');
-  row.dataset.id = c.id;
+  row.className = 'chat-item' + (selected.has(t.key) ? ' selected' : '');
+  row.dataset.key = t.key;
   const av = document.createElement('span');
   av.className = 'av';
   const ini = document.createElement('span');
@@ -105,9 +124,9 @@ function makeChatBtn(c, v) {
     // Çoklu mod ya da Ctrl/Cmd/Shift+tık → seçime ekle/çıkar; düz tık → moda göre gönder.
     if (multiMode || e.ctrlKey || e.metaKey || e.shiftKey) {
       if (!multiMode) setMultiMode(true);
-      toggleSelect(c.id, row);
+      toggleSelect(t, row);
     } else {
-      dispatchTo([c.id]);
+      dispatchTo([t]);
     }
   };
   return row;
@@ -122,28 +141,29 @@ function addLabel(list, text) {
 
 function renderChannels(filter) {
   const list = $('chatList');
-  const q = (filter || '').toLowerCase().trim();
+  const q = (filter || '').toLocaleLowerCase('tr').trim();
   list.replaceChildren();
-  const all = allChannels().map((c) => ({ c, v: channelView(c) }));
+  const { people, groups, lines } = targets();
+  const match = (t) => !q || (t.name + ' ' + t.sub).toLocaleLowerCase('tr').includes(q);
+  const sections = [['Kişiler', people], ['Gruplar', groups], ['Şube hatları', lines]]
+    .map(([label, rows]) => [label, rows.filter(match)]);
 
-  if (!q) {
-    const recentRows = recentList()
-      .map((r) => all.find((x) => x.c.id === r.id))
-      .filter(Boolean);
-    const recentIds = new Set(recentRows.map((x) => x.c.id));
-    const rest = all.filter((x) => !recentIds.has(x.c.id)); // Son'dakileri Tümü'den çıkar
-    if (recentRows.length) {
-      addLabel(list, 'Son');
-      recentRows.forEach(({ c, v }) => list.appendChild(makeChatBtn(c, v)));
-      if (rest.length) addLabel(list, 'Tümü');
-    }
-    rest.forEach(({ c, v }) => list.appendChild(makeChatBtn(c, v)));
-    return;
-  }
-
-  const rows = all.filter(({ v }) => v.name.toLowerCase().includes(q));
-  if (!rows.length) { setEmpty('Sohbet bulunamadı.'); return; }
-  rows.forEach(({ c, v }) => list.appendChild(makeChatBtn(c, v)));
+  // Son: yalnız hâlâ listede olan (gönderilebilir) kanallar — eski/yasak hedef geri gelmez.
+  const byChannel = new Map(sections.flatMap(([, rows]) => rows).filter((t) => t.channelId).map((t) => [t.channelId, t]));
+  const recentRows = q ? [] : recentList().map((r) => byChannel.get(r.id)).filter(Boolean);
+  const shown = new Set(recentRows.map((t) => t.key));
+  let any = false;
+  const section = (label, rows) => {
+    rows = rows.filter((t) => !shown.has(t.key));
+    if (!rows.length) return;
+    any = true;
+    addLabel(list, label);
+    rows.forEach((t) => list.appendChild(makeChatBtn(t)));
+  };
+  section('Son', recentRows);
+  recentRows.forEach((t) => shown.add(t.key));
+  for (const [label, rows] of sections) section(label, rows);
+  if (!any) setEmpty(q ? 'Sonuç bulunamadı.' : 'Gönderilebilecek sohbet yok.');
 }
 
 async function loadChannels() {
@@ -154,7 +174,7 @@ async function loadChannels() {
     setEmpty((resp && resp.error) || 'Kanallar yüklenemedi');
     return;
   }
-  selectedIds.clear();
+  selected.clear();
   renderChannels('');
   applyModeUI();
 }
@@ -178,7 +198,7 @@ export async function initPicker(context) {
   $('search').addEventListener('input', (e) => renderChannels(e.target.value));
   document.querySelectorAll('#modeSeg button').forEach((b) => { b.onclick = () => setSendMode(b.dataset.mode); });
   $('multiToggle').onclick = () => setMultiMode(!multiMode);
-  $('sendSelBtn').onclick = () => sendTo([...selectedIds]);
+  $('sendSelBtn').onclick = () => dispatchTo([...selected.values()]);
 
   $('previewImg').onclick = () => openLightbox(shot.dataUrl);
   $('fullBtn').onclick = () => openLightbox(shot.dataUrl);

@@ -71,11 +71,20 @@ function serve(port, host, handler) {
 const html = (body) => (req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(body); };
 function fakeApi(log) {
   return (req, res) => {
-    let n = 0;
-    req.on('data', (c) => { n += c.length; });
+    let n = 0, body = '';
+    req.on('data', (c) => { n += c.length; if (n < 4096) body += c; });
     req.on('end', () => {
-      log.push({ method: req.method, path: req.url, auth: req.headers.authorization || '', bytes: n });
-      if (req.method === 'GET' && req.url === '/api/channels') return json(res, 200, [{ id: 7, type: 'GROUP', name: 'Destek' }]);
+      log.push({ method: req.method, path: req.url, auth: req.headers.authorization || '', bytes: n, body });
+      // 20: super_admin'e gelen GÖZETİM satırı — başkalarının (Olgu ↔ Gülsün) yazışması (8 Ara 2026 olayı)
+      const mem = (id, name) => ({ user: { id, name } });
+      if (req.method === 'GET' && req.url === '/api/channels') return json(res, 200, [
+        { id: 7, type: 'GROUP', name: 'Destek' },
+        { id: 20, type: 'DM', members: [mem(7, 'Olgu'), mem(9, 'Gülsün')] },
+      ]);
+      if (req.method === 'GET' && req.url === '/api/users') return json(res, 200, [
+        { id: 5, name: 'Gercek' }, { id: 7, name: 'Olgu', surname: 'Değirmenci' }, { id: 9, name: 'Gülsün' },
+      ]);
+      if (req.method === 'POST' && req.url === '/api/channels/dm') return json(res, 201, { id: 30, type: 'DM', members: [mem(5, 'Gercek'), mem(7, 'Olgu')] });
       if (req.url === '/api/upload/file') return json(res, 201, { fileUrl: '/u/x.png', fileName: 'x.png', fileType: 'image/png', fileSize: n });
       json(res, 201, { id: 1 });
     });
@@ -501,7 +510,52 @@ test('panel + saldırgan açık: kanal listesi GERÇEK kullanıcının token\'ı
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(r.user.name, 'Gercek');
   assert.equal(r.apiBase, 'http://localhost:3010');
-  assert.deepEqual(r.data.map((c) => c.id), [7]);
+  assert.deepEqual(r.data.map((c) => c.id), [7, 20]);
+});
+
+test('kişiye gönder: "Olgu Değirmenci" KENDİ yazışmama gider — başkalarının yazışmasına (20) asla', { skip }, async () => {
+  apiLog.length = 0;
+  const out = await evaluate(ext, `(async () => {
+    const ch = await import('/editor/picker/channels.js');
+    await ch.fetchChannels();
+    const t = ch.targets();
+    const olgu = t.people.filter((p) => p.name.startsWith('Olgu'));
+    const id = await ch.resolveTarget(olgu[0]);
+    return { people: t.people.map((p) => p.name), groups: t.groups.map((g) => g.channelId), olguCount: olgu.length, id };
+  })()`);
+  assert.deepEqual(out.people, ['Gülsün', 'Olgu Değirmenci'], 'ben listede yokum; Olgu bir kez, kişi olarak');
+  assert.equal(out.olguCount, 1);
+  assert.deepEqual(out.groups, [7], 'gözetim DM\'i (20) hiçbir bölümde yok');
+  assert.equal(out.id, 30, 'kendi DM\'im açıldı');
+  const dm = apiLog.find((x) => x.path === '/api/channels/dm');
+  assert.deepEqual(JSON.parse(dm.body), { otherUserId: 7 });
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const r = await send({ type: 'SEND_SHOT', channelIds: [out.id], dataUrl: png, fileName: 'a.png' });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.ok(apiLog.some((x) => x.path === '/api/channels/30/messages'), 'mesaj kendi DM\'ime');
+  assert.ok(!apiLog.some((x) => x.path.startsWith('/api/channels/20')), 'başkalarının yazışmasına HİÇ istek yok');
+});
+
+test('kişiye çift tık: tek yazışma açılır, görsel bir kez gider (tek uçuş)', { skip }, async () => {
+  const id = await evaluate(ext, `(async () => {
+    const c = new OffscreenCanvas(60, 40); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 60, 40);
+    const b = await c.convertToBlob({ type: 'image/png' });
+    const dataUrl = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+    const { putShot } = await import('/shared/shot-store.js');
+    return putShot({ dataUrl, full: true, sourceTitle: 'Çift' });
+  })()`);
+  const ed = await open(`chrome-extension://${extId}/editor/editor.html?id=${id}`);
+  await until(() => evaluate(ed, `!!document.getElementById('annStage')?.classList.contains('active')`));
+  await evaluate(ed, `document.querySelector('#annFooter .btn-primary').click(), true`);
+  await until(() => evaluate(ed, `[...document.querySelectorAll('.chat-item')].some((r) => r.textContent.includes('Gülsün'))`));
+  apiLog.length = 0;
+  await evaluate(ed, `document.querySelector('#modeSeg button[data-mode=direct]').click();
+    const row = [...document.querySelectorAll('.chat-item')].find((r) => r.textContent.includes('Gülsün'));
+    row.click(); row.click(); true`);
+  await until(() => apiLog.some((x) => /\/messages$/.test(x.path)));
+  await sleep(500);
+  assert.equal(apiLog.filter((x) => x.path === '/api/channels/dm').length, 1, 'tek yazışma açma isteği');
+  assert.equal(apiLog.filter((x) => /\/messages$/.test(x.path)).length, 1, 'görsel bir kez gönderildi');
 });
 
 test('"sohbette onayla": görsel panele düşer, saldırgana DÜŞMEZ', { skip }, async () => {

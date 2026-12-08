@@ -95,7 +95,9 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki çubukta araçlar, he
 **Sohbet seçme:**
 - **Tek sohbete:** sohbetin **üstüne tıkla** (moda göre onaya düşer ya da anında gider).
 - **Birden çok sohbete:** sağ üstteki **⊕ Çoklu seç**'e bas → sohbetlere tıklayarak işaretle (**Ctrl/Shift + tık** da olur) → **"Seçilenlere gönder (N)"**. Çoklu gönderim her zaman **anında** iletilir.
-- **Son** başlığı altında en son gönderdiğin sohbetler kısayol olarak çıkar; üstteki kutudan **arayabilirsin**.
+- Liste dört bölümdür: **Son** (en son gönderdiklerin) · **Kişiler** (yazabileceğin herkes, şubesiyle) · **Gruplar** · **Şube hatları**. Üstteki kutudan ada, e-postaya ya da **şube adına** göre arayabilirsin.
+- Bir **kişiye** tıklamak görseli **seninle o kişi arasındaki** yazışmaya gönderir; daha önce yazışmadıysanız yazışma o an açılır.
+- Başkalarının birebir yazışmaları (süper admin panelde görebilir) bu listede **hiç yer almaz**: ekran görüntüsü yanlışlıkla başkasının özel yazışmasına düşmesin.
 
 **Görsele ek olarak:**
 - **Not** kutusuna yazdığın mesaj görselle birlikte gider (onayla modunda kutuya önceden yazılır).
