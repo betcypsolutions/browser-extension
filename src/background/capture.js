@@ -176,18 +176,17 @@ async function activeCapturableTab() {
 // Editör KENDİ penceresinde açılır (kapat/küçült düğmeleriyle — kullanıcı kararı; sekme
 // denendi, geri alındı). Ekrana yayma editörün içinden de denenir (editor/window-fit.js).
 //
-// Firefox'ta 'popup' DEĞİL 'normal' pencere: Firefox'un popup penceresini Linux pencere
-// yöneticisi büyütmüyor — başlığa çift tık, □ düğmesi, kenardan çekme, state isteği ve
-// requestFullscreen çalışmıyordu (8 Ara 2026, kullanıcı denemeleri). Normal pencereyi sistem
-// tam yönetir; bedeli adres çubuğunun görünmesi. Chrome'un popup'ında sorun yok.
-// getBrowserInfo yalnız Firefox'ta var.
-const POPUP_OK = !api.runtime.getBrowserInfo;
+// Her tarayıcıda 'popup' pencere: sekme/adres çubuğu yok, verilen boyutta açılır.
+// Firefox'ta bir süre 'normal' pencere denendi (popup'ı Linux pencere yöneticisi büyütmüyor:
+// başlığa çift tık, □, kenardan çekme çalışmıyor). Bedeli ağır çıktı: sekme çubuğuyla "yeni sekme"
+// gibi görünüyordu ve Firefox son pencere büyükse onu da büyük açıyordu. Kullanıcı kararı
+// (8 Ara 2026): popup; büyütme editördeki düğme/M ile (window-fit.js boyut vererek büyütür).
 
 async function openEditor(shot) {
   const id = await putShot(shot);
   await api.windows.create({
     url: api.runtime.getURL('editor/editor.html?id=' + encodeURIComponent(id)),
-    type: POPUP_OK ? 'popup' : 'normal', width: 1100, height: 780,
+    type: 'popup', width: 1100, height: 780,
   });
 }
 
