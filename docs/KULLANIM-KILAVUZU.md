@@ -12,14 +12,19 @@ göndermeni sağlar. Ayrı bir program açmana gerek yok.
 ## 1) İlk kurulum (bir kez)
 
 **Chrome / Edge**
-1. Uzantı zaten yüklüyse bu adımı atla. Değilse: `chrome://extensions` → sağ üst **Geliştirici modu** açık → **Paketlenmemiş öğe yükle** → uzantı klasörünü seç.
+1. Uzantı zaten yüklüyse bu adımı atla. Değilse: `chrome://extensions` → sağ üst **Geliştirici modu** açık → **Paketlenmemiş öğe yükle** → uzantının `src` klasörünü seç.
 2. Hazır.
 
 **Firefox**
-1. `about:debugging` → **Bu Firefox** → **Geçici Eklenti Yükle** → `manifest.json` dosyasını seç.
+1. `about:debugging` → **Bu Firefox** → **Geçici Eklenti Yükle** → `src/manifest.json` dosyasını seç.
 2. (Kalıcı kurulum için BT ekibine danış — imzalı sürüm gerekir.)
 
-**Her iki tarayıcı — giriş:**
+**Hesabın yok mu? Sorun değil.** Uzantı tek başına bir ekran görüntüsü aracı olarak da
+çalışır: yakala → işaretle/gizle → **⭳ İndir** (bilgisayara PNG) ya da **⧉ Kopyala** (panoya).
+Giriş yapmamışsan ana düğme (mavi, Enter) otomatik olarak **İndir** olur. Dosya adı sayfa
+başlığından ve saatten oluşur: `Odeme-48213-BetPanel_2026-12-08_14-03-07.png`.
+
+**Sohbete göndermek için — giriş:**
 - Chat uygulamasına (panel) **giriş yapmış ol**. Uzantı, gönderirken senin oturumunu oradan kullanır.
 - API adresi **otomatik** seçilir; normalde Ayarlar'a dokunman gerekmez.
 
@@ -92,7 +97,9 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki araçlar:
 - **Hassas veri varsa** göndermeden önce mutlaka 🌫️ **Blur** ile kapat.
 - Adım adım anlatım için **① Adım** rozetlerini kullan: "1'e tıkla, sonra 2'ye…".
 - Uzun bir form/sayfanın tamamını göndereceksen **Alt+Shift+E (tam sayfa)**.
-- Aynı görseli birden çok ekibe atacaksan **kutucuklarla çoklu gönder** — tek seferde hepsine gider.
+- Aynı görseli birden çok ekibe atacaksan **⊕ Çoklu seç** — tek seferde hepsine gider.
+- **Kısayollar (işaretleme ekranı):** `Ctrl+Z` geri · `Ctrl+Shift+Z` ileri · `P` kalem · `H` fosforlu · `A` ok · `R` dikdörtgen · `O` daire · `T` metin · `N` adım · `B` blur · `F` tam ekran · `Ctrl+C` kopyala · `Ctrl+S` indir · `Enter` devam.
+- **Tam ekran** önizlemede görsele tıkla → gerçek boyut (küçük yazıları kontrol etmek için); tekrar tıkla → sığdır.
 
 ---
 
@@ -101,7 +108,7 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki araçlar:
 | Sorun | Çözüm |
 |-------|-------|
 | **Kısayol çalışmıyor** | Sağ-tık menüsünü kullan; ya da tarayıcı eklenti-kısayolları ayarından farklı tuş ata. |
-| **"Giriş bulunamadı"** | Chat panelinde (sekmesinde) giriş yapmış ol; panel sekmesini bir kez yenile. |
+| **"Oturum bulunamadı"** | Chat panelinde (sekmesinde) giriş yapmış ol; panel sekmesini bir kez yenile. Sohbet başka bir siteye gömülüyse o sitenin adresini **Ayarlar → Ek adresler**'e ekle. |
 | **`chrome://` / `about:` sayfası yakalanmıyor** | Tarayıcı iç sayfaları yakalanamaz (güvenlik kuralı). Normal bir web sayfasında dene. |
 | **DevTools / Konsol paneli görüntüye girmiyor** | Uzantı yalnız sayfa içeriğini alır; konsolu da istiyorsan işletim sistemi ekran-görüntü aracını kullan. |
 | **Tam sayfada başlık tekrar ediyor / yavaş** | Sabit (fixed) başlıklar her dilimde görünebilir; çok uzun sayfalar bir noktada kesilir; işlem birkaç saniye sürer (normal). |
