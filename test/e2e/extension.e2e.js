@@ -5,6 +5,10 @@
 // 4200, 8796, 8797, 8798, 3010, 3999 portları boş olmalı — doluysa hangisi olduğunu söyleyerek düşer. Paketlenmemiş yükleme = installType 'development' →
 // localhost:4200 güvenilir panel olur (shared/origins.js DEV_PANELS).
 //
+// Piksel kontrolü TAM RENKLE yapılmaz: kenar yumuşatma yüzünden çizgide tam renk hiç çıkmayabilir.
+// "X yok" kontrolünden önce aynı ölçünün ekranda "X var"ı bulduğu doğrulanır; yoksa test hiçbir
+// şeyi sınamaz (8 Ara 2026: "çıktıda seçim çerçevesi yok" kontrolü bu yüzden boşa çalışıyordu).
+//
 // Sahne:
 //   http://localhost:4200  sahte panel — gerçek kullanıcı (id 5), API = localhost:3010
 //   http://127.0.0.1:8798  saldırgan — AYNI kullanıcı id'si, çok daha taze sahte token,
@@ -253,6 +257,79 @@ test('çekirdek akış: ikon → alan seç → editör KENDİ PENCERESİNDE, bö
   const left = await evaluate(ext, `new Promise((r) => { const q = indexedDB.open('ulak', 1);
     q.onsuccess = () => { const c = q.result.transaction('shots').objectStore('shots').count(); c.onsuccess = () => { r(c.result); q.result.close(); }; }; })`);
   assert.equal(left, 0);
+});
+
+test('seç ve düzenle: çiz → seç → köşeden büyüt → renk → sil → geri al; çıktıda seçim çerçevesi yok', { skip }, async () => {
+  const id = await evaluate(ext, `(async () => {
+    const c = new OffscreenCanvas(600, 400); const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 400);
+    const b = await c.convertToBlob({ type: 'image/png' });
+    const dataUrl = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+    const { putShot } = await import('/shared/shot-store.js');
+    return putShot({ dataUrl, region: { x: 0, y: 0, w: 600, h: 400, vw: 600, vh: 400 }, sourceTitle: 'Seçim' });
+  })()`);
+  const ed = await open(`chrome-extension://${extId}/editor/editor.html?id=${id}`);
+  await until(() => evaluate(ed, `!!document.getElementById('annStage')?.classList.contains('active')`));
+  await call('Page.bringToFront', {}, ed);
+  await call('Emulation.setDeviceMetricsOverride', { width: 1000, height: 800, deviceScaleFactor: 1, mobile: false }, ed);
+  await sleep(300);
+  // ekran → görsel pikseli dönüşümü (tuval küçültülmüş olabilir)
+  const toScreen = (x, y) => evaluate(ed, `(() => { const c = document.getElementById('annCanvas'), r = c.getBoundingClientRect();
+    return [r.left + ${x} * r.width / c.width, r.top + ${y} * r.height / c.height]; })()`);
+  const mouse = async (type, x, y, extra = {}) => {
+    const [sx, sy] = await toScreen(x, y);
+    return call('Input.dispatchMouseEvent', { type, x: sx, y: sy, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...extra }, ed);
+  };
+  const drag = async (a, b) => { await mouse('mousePressed', ...a); await mouse('mouseMoved', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); await mouse('mouseMoved', ...b); await mouse('mouseReleased', ...b); };
+  const key = async (key, code, mods = 0) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, code, modifiers: mods, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : ({ Delete: 46 })[key] }, ed); };
+  const pixel = (x, y) => evaluate(ed, `[...document.getElementById('annCanvas').getContext('2d').getImageData(${x}, ${y}, 1, 1).data].slice(0, 3).join(',')`);
+
+  await key('r', 'KeyR');                                  // kutu aracı
+  await drag([100, 100], [300, 250]);
+  assert.equal(await pixel(100, 175), '239,68,68', 'kırmızı kutu çizildi');
+
+  await key('v', 'KeyV');                                  // seç
+  await mouse('mousePressed', 100, 175); await mouse('mouseReleased', 100, 175);
+  assert.equal(await evaluate(ed, `!document.querySelector('[data-group=fill]').hidden`), true, 'seçili kutunun dolgu seçenekleri görünür');
+
+  await drag([300, 250], [400, 300]);                      // sağ alt köşeden büyüt
+  assert.equal(await pixel(400, 280), '239,68,68', 'sağ kenar 400\'e taşındı');
+
+  await evaluate(ed, `document.querySelector('.sw[data-color="#3b82f6"]').click(), true`);   // seçiliye renk
+  assert.equal(await pixel(100, 175), '59,130,246', 'seçili kutu maviye döndü');
+
+  await key('Delete', 'Delete');
+  assert.equal(await pixel(100, 175), '255,255,255', 'Delete sildi');
+  await key('z', 'KeyZ', 2);                               // Ctrl+Z
+  assert.equal(await pixel(100, 175), '59,130,246', 'geri al geri getirdi');
+
+  // Sürüklerken Ctrl+Z / Delete: seçim düşer, sürükleme de düşmeli (eskiden null şekli taşıyıp hata veriyordu).
+  await evaluate(ed, `window.__errs = []; addEventListener('error', (e) => __errs.push(e.message)); true`);
+  for (const [k, code, mods] of [['z', 'KeyZ', 2], ['Delete', 'Delete', 0]]) {
+    await mouse('mousePressed', 100, 175); await mouse('mouseMoved', 120, 190);
+    await key(k, code, mods);
+    await mouse('mouseMoved', 140, 210); await mouse('mouseReleased', 140, 210);
+    await key('z', 'KeyZ', 2);
+  }
+  assert.deepEqual(await evaluate(ed, `__errs`), [], 'sürükleme sırasında geri al/sil hata vermemeli');
+  await mouse('mousePressed', 100, 175); await mouse('mouseReleased', 100, 175); // tekrar seç
+  const liveCyan = await evaluate(ed, `(() => { const d = document.getElementById('annCanvas').getContext('2d').getImageData(0, 0, 600, 400).data;
+    let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 150 && d[i + 1] > 190 && d[i + 2] > 220 && d[i + 2] - d[i] > 90) n++; return n; })()`);
+  assert.ok(liveCyan > 0, 'ekranda seçim çerçevesi görünüyor (aşağıdaki çıktı kontrolü anlamlı olsun)');
+
+  // EN SONDA: headless'ta tam ekranın yedek yolu pencereyi değiştirip fareyi tuvalden kaçırıyor.
+  // çıktı: seçim çerçevesi (#4de3ff) ve tutamaçlar görsele GİRMEZ
+  const exported = await evaluate(ed, `(async () => {
+    document.getElementById('annFullBtn').click();
+    const src = document.getElementById('lightboxImg').src;
+    document.getElementById('lightboxClose').click();
+    const img = new Image(); img.src = src; await img.decode();
+    const c = new OffscreenCanvas(img.width, img.height); const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, img.width, img.height).data;
+    let cyan = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 150 && d[i + 1] > 190 && d[i + 2] > 220 && d[i + 2] - d[i] > 90) cyan++; // turkuaza yakın (kenar yumuşatma)
+    return cyan;
+  })()`);
+  assert.equal(exported, 0, 'çıktıda seçim rengi yok');
 });
 
 test('oturum yokken kanal listesi AUTH hatası verir', { skip }, async () => {

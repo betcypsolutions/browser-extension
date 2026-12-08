@@ -61,7 +61,8 @@ src/                      ← tarayıcıya doğrudan yüklenir, imzalanır, zip'
     editor.html · main.js (giriş, kısayollar) · ui.js · state.js
     crop.js · crop-math.js · lightbox.js · output.js · diag.js · window-fit.js
     css/                  base · header · stage · annotate · picker · overlay (ekran ekran)
-    annotate/             işaretleme: annotate.js (araç + fare) · shapes.js (her şeklin
+    annotate/             işaretleme: annotate.js (araç + fare + seçim) · options.js (alt çubuk
+                          ayarları, FOR tablosu, hatırlama) · shapes.js (her şeklin
                           çizimi + yakalanması — yeni şekil tipi buraya) · history.js
                           (geri/ileri al) · text-input.js
     picker/               sohbete gönder: picker.js (ekran) · channels.js (sohbet verisi)

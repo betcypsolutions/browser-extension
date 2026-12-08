@@ -45,6 +45,7 @@ export const LOCAL = Object.freeze({
   sendMode: 'sendMode',         // 'confirm' | 'direct' — son seçilen mod hatırlanır
   editorSize: 'editorSize',     // 'max' | 'normal' — editör penceresinin son seçilen boyutu
   autoMask: 'autoMask',         // true = hassas veriyi otomatik gizle (varsayılan KAPALI)
+  annPrefs: 'annPrefs',         // işaretleme: son araç + renk/kalınlık/stil (editor/annotate/options.js)
 });
 
 // Hata kodu: oturum yok (editor buna göre "giriş yap / izin ver" gösterir).

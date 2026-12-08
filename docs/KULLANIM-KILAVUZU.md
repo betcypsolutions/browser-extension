@@ -57,22 +57,26 @@ Hiç sürüklemezsen tüm görünür alan alınır. Vazgeçmek için **Esc**.
 
 ## 3) İşaretleme ve gizleme
 
-Yakaladıktan sonra düzenleme ekranı açılır. Üstteki araçlar:
+Yakaladıktan sonra düzenleme ekranı açılır. Üstteki çubukta araçlar, hemen altındaki çubukta
+**seçili aracın ayarları** durur (yalnız o araca uyanlar görünür).
 
-| Araç | İşlev |
+| Araç (kısayol) | İşlev |
 |------|-------|
-| ✏️ Kalem | Serbest çizim |
-| 🖍️ Fosforlu | Yarı saydam vurgu |
-| ↗ Ok | İşaret oku |
-| ▭ Dikdörtgen | Çerçeveleme |
-| ◯ Daire | Daire/elips |
-| **T** Metin | Tıkla, yaz, **Enter** (vazgeç: Esc) |
-| ① Adım | Tıkladıkça **1, 2, 3…** numaralı rozet bırakır |
-| 🌫️ **Blur** | Sürüklediğin alanı **bulanıklaştırır** — müşteri bilgisi, token gibi **hassas verileri gizlemek için** |
+| Seç ve düzenle (**V**) | Bir şekle tıkla: **taşı**, köşesinden **boyutlandır**, rengini/kalınlığını/stilini değiştir. **Delete** sil · **Ctrl+D** çoğalt · **ok tuşları** 1 px kaydır (Shift ile 10 px) · **Esc** seçimi bırak |
+| Kalem (**P**) | Serbest çizim |
+| Fosforlu (**H**) | Yarı saydam vurgu |
+| Ok (**A**) | Tek uçlu, çift uçlu ya da **eğri** ok (eğriyi ortadaki noktadan bükersin) |
+| Düz çizgi (**L**) | Ok başı olmayan çizgi |
+| Kutu (**R**) · Daire (**O**) | İçi boş, **yarı saydam** ya da dolu; düz ya da **kesik** çizgi |
+| Metin (**T**) | Tıkla, yaz, **Enter** (vazgeç: Esc). 4 boyut; **konturlu**, **etiket** (renkli zemin) ya da sade. **Çift tıkla: düzenle**, sürükle: taşı |
+| Numaralı adım (**N**) | Tıkladıkça **1, 2, 3…** rozet bırakır |
+| Gizle (**B**) | Alanı **düz kutuyla** örter — bulanık değil, geri okunamaz. Kutuya tıkla: kaldır |
 
-- Sağdaki **renk** ve **kalınlık** (ince/orta/kalın) seçilebilir.
-- **↶ Geri al** / **↷ İleri al** ile düzeltebilirsin.
-- Hiçbir şey çizmek zorunda değilsin → doğrudan **Devam →**.
+- **Renkler:** 8 hazır renk + **özel renk** (renk tekerleği).
+- **Shift** basılıyken: kutu **kare**, daire **tam daire**, ok/çizgi **45°'lik açılar**.
+- Seçtiğin araç ve ayarlar **hatırlanır**: bir sonraki ekran görüntüsünde hazır gelir.
+- **Geri al** (Ctrl+Z) / **İleri al** (Ctrl+Shift+Z) her işlemi geri alır: çizme, taşıma, silme, renk değiştirme.
+- Hiçbir şey çizmek zorunda değilsin → doğrudan **Sohbete gönder** ya da **İndir**.
 
 ---
 
@@ -104,7 +108,7 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki araçlar:
 - Adım adım anlatım için **① Adım** rozetlerini kullan: "1'e tıkla, sonra 2'ye…".
 - Uzun bir form/sayfanın tamamını göndereceksen **Alt+Shift+E (tam sayfa)**.
 - Aynı görseli birden çok ekibe atacaksan **⊕ Çoklu seç** — tek seferde hepsine gider.
-- **Kısayollar (işaretleme ekranı):** `Ctrl+Z` geri · `Ctrl+Shift+Z` ileri · `P` kalem · `H` fosforlu · `A` ok · `R` dikdörtgen · `O` daire · `T` metin · `N` adım · `B` blur · `F` tam ekran · `Ctrl+C` kopyala · `Ctrl+S` indir · `Enter` devam.
+- **Kısayollar (işaretleme ekranı):** `Ctrl+Z` geri · `Ctrl+Shift+Z` ileri · `V` seç · `P` kalem · `H` fosforlu · `A` ok · `L` çizgi · `R` kutu · `O` daire · `T` metin · `N` adım · `B` gizle · `Delete` sil · `Ctrl+D` çoğalt · `F` tam ekran · `M` pencere boyutu · `Ctrl+C` kopyala · `Ctrl+S` indir · `Enter` devam.
 - **Tam ekran** önizlemede görsele tıkla → gerçek boyut (küçük yazıları kontrol etmek için); tekrar tıkla → sığdır.
 
 ---

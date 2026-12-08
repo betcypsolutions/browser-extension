@@ -1,22 +1,25 @@
-// İşaretleme sahnesi: araç seçimi, fare ile çizme/taşıma, kısayollar.
-// Şekillerin çizimi/yakalanması shapes.js'te, geri al/ileri al history.js'te.
+// İşaretleme sahnesi: araç seçimi, fare ile çizme · seçme · taşıma · boyutlandırma, kısayollar.
+// Şekillerin geometrisi/çizimi shapes.js'te, çubuk seçenekleri options.js'te,
+// geri al/ileri al history.js'te.
 import { $, gotoStage } from '../ui.js';
-import { drawShape, hitMovable, hitRedact, rectFrom } from './shapes.js';
+import {
+  KIND, drawShape, shapeAt, rectFrom, constrain, defaultControl, bounds, moveShape, handles, dragHandle,
+} from './shapes.js';
 import { createHistory } from './history.js';
 import { openTextInput } from './text-input.js';
+import { FOR, opts, showOptions, valuesOf, initOptions, loadPrefs, savePrefs } from './options.js';
 
 const annCanvas = $('annCanvas');
 const annCtx = annCanvas.getContext('2d');
 const history = createHistory();
 let annBase = null;     // base Image
 let annShapes = [];     // çizilen şekiller
-let annCurrent = null;  // o an sürüklenen şekil
+let annCurrent = null;  // o an çizilen (henüz eklenmemiş) şekil
 let annTool = 'pen';
-let annColor = '#ef4444';
-let annLineW = 4;        // görsel boyutuna göre temel kalınlık
-let annWidthMult = 2;    // 1 ince · 2 orta · 3.5 kalın
-let annDrag = null;      // sürüklenen yerleşik şekil { shape, dx, dy }
-let onChange = null;     // şekiller değişince: otomatik gizleme etiketi şekillerden TÜRETİLİR
+let annLineW = 4;       // görsel boyutuna göre temel kalınlık
+let selected = null;    // seçili şekil (annShapes içindeki nesnenin kendisi)
+let drag = null;        // { mode: 'move', last } | { mode: 'resize', id, orig }
+let onChange = null;    // şekiller değişince: otomatik gizleme etiketi şekillerden TÜRETİLİR
 
 /** Şekil listesi her değiştiğinde (ekle · kaldır · geri/ileri al) çağrılır; alır: otomatik maskeler. */
 export function onShapesChange(fn) { onChange = fn; }
@@ -25,10 +28,16 @@ function changed() { if (onChange) onChange(annShapes.filter((s) => s.auto)); }
 // Tek harfli araç kısayolları. Harfler editor.html'deki ipuçlarında (<kbd>) da yazılı;
 // biri değişirse öbürü de değişmeli.
 const TOOL_KEYS = {
-  p: 'pen', h: 'highlight', a: 'arrow', r: 'rect', o: 'ellipse', t: 'text', n: 'step', b: 'redact',
+  v: 'select', p: 'pen', h: 'highlight', a: 'arrow', l: 'line', r: 'rect', o: 'ellipse', t: 'text', n: 'step', b: 'redact',
 };
+const TEXT_SCALE = { s: 0.7, m: 1, l: 1.5, xl: 2.2 };
 
-function lwNow() { return Math.max(2, Math.round(annLineW * (annWidthMult / 2))); }
+// Boyutlar görselin genişliğine göre: 4K ekran görüntüsünde de 1 px'lik çizgi çıkmasın.
+const lwFor = (wm) => Math.max(2, Math.round(annLineW * (wm / 2)));
+const stepR = (wm) => Math.max(10, Math.round(annLineW * 4 * (wm / 2)));
+const textSize = (ts) => Math.round(Math.max(14, annLineW * 4) * (TEXT_SCALE[ts] || 1));
+/** Ekrandaki n CSS pikseli görselde kaç piksel (tutamaç/tolerans ekranda sabit boyutta kalsın). */
+function px(n) { const r = annCanvas.getBoundingClientRect(); return r.width ? n * (annCanvas.width / r.width) : n; }
 
 /**
  * Sıradaki adım numarası — ŞEKİLLERDEN TÜRETİLİR.
@@ -39,11 +48,90 @@ function nextStepNo() {
   return annShapes.filter((s) => s.type === 'step').length + 1;
 }
 
+/** Yeni şekil: o tipe uygulanan çubuk ayarlarıyla. */
+function newShape(type, geom) {
+  const s = { type, ...geom };
+  for (const [name, list] of Object.entries(FOR)) if (list.includes(type) && name in opts) s[name] = opts[name];
+  if (s.wm != null) s.lw = lwFor(s.wm);
+  if (type === 'step') s.r = stepR(s.wm);
+  if (type === 'text') s.size = textSize(s.tsize);
+  if (type === 'arrow' && s.head === 'curve') Object.assign(s, defaultControl(s));
+  return s;
+}
+
+/** Bir ayarı şekle uygula (o şekle uygulanıyorsa). Uygulandıysa true. */
+function applyOpt(s, name, v) {
+  if (!FOR[name] || !FOR[name].includes(s.type)) return false;
+  s[name] = v;
+  if (name === 'wm') { if (s.type === 'step') s.r = stepR(v); else s.lw = lwFor(v); }
+  if (name === 'tsize') s.size = textSize(v);
+  if (name === 'head' && v === 'curve' && s.cx == null) Object.assign(s, defaultControl(s));
+  return true;
+}
+
+// ---------- seçim ----------
+
+/**
+ * Seçimi değiştirmenin TEK yolu. Seçim düşerken süren sürükleme de düşer: yoksa sürüklerken
+ * Ctrl+Z / Delete / Esc sonrası fare hareketi null şekli taşımaya çalışıp hata veriyordu
+ * (yan oturum incelemesi, 8 Ara 2026).
+ */
+function setSelected(s) {
+  if (s !== selected) drag = null;
+  selected = s;
+}
+
+function select(s) {
+  setSelected(s);
+  syncOptions();
+  redrawAnn();
+}
+
+function syncOptions() {
+  const kind = selected ? selected.type : annTool;
+  showOptions(kind, selected ? valuesOf(selected) : opts);
+}
+
+function handleAt(p) {
+  if (!selected) return null;
+  const r = px(7);
+  return handles(selected).find((h) => Math.abs(p.x - h.x) <= r && Math.abs(p.y - h.y) <= r) || null;
+}
+
+function deleteSelected() {
+  if (!selected) return;
+  annShapes = annShapes.filter((s) => s !== selected);
+  setSelected(null);
+  pushHistory(); syncOptions(); redrawAnn();
+}
+
+function duplicateSelected() {
+  if (!selected) return;
+  const c = structuredClone(selected);
+  delete c.auto;
+  if (c.type === 'step') c.n = nextStepNo();
+  moveShape(c, px(16), px(16));
+  annShapes.push(c);
+  pushHistory();
+  select(c);
+}
+
+function nudge(dx, dy) {
+  if (!selected) return;
+  delete selected.auto;
+  moveShape(selected, dx, dy);
+  pushHistory(); redrawAnn();
+}
+
+// ---------- çizim ----------
+
 /** Otomatik bulunan gizlemeleri kaldır (tek adım — Ctrl+Z geri getirir). */
 export function clearAutoMasks() {
   if (!annShapes.some((x) => x.auto)) return;
   annShapes = annShapes.filter((x) => !x.auto);
+  if (selected && selected.auto) setSelected(null);
   pushHistory();
+  syncOptions();
   redrawAnn();
 }
 
@@ -59,7 +147,7 @@ export function openAnnotate(dataUrl, masks) {
     annCanvas.width = img.naturalWidth;
     annCanvas.height = img.naturalHeight;
     annShapes = (masks || []).map((m) => ({ type: 'redact', auto: true, kind: m.kind, x: m.x, y: m.y, w: m.w, h: m.h }));
-    annCurrent = null; annDrag = null;
+    annCurrent = null; setSelected(null);
     history.reset(annShapes);
     changed();
     annLineW = Math.max(3, Math.round(img.naturalWidth / 300));
@@ -69,16 +157,41 @@ export function openAnnotate(dataUrl, masks) {
   img.src = dataUrl;
 }
 
-/** İşaretlenmiş görsel (ekranda görünen hâli). */
+/** İşaretlenmiş görsel — seçim çerçevesi OLMADAN (çıktıya tutamaç girmesin). */
 export function annotatedDataUrl() {
-  return annCanvas.toDataURL('image/png');
+  redrawAnn(false);
+  const url = annCanvas.toDataURL('image/png');
+  redrawAnn();
+  return url;
 }
 
-function redrawAnn() {
+function redrawAnn(withUi = true) {
   annCtx.clearRect(0, 0, annCanvas.width, annCanvas.height);
   if (annBase) annCtx.drawImage(annBase, 0, 0, annCanvas.width, annCanvas.height);
   for (const s of annShapes) drawShape(annCtx, s);
   if (annCurrent) drawShape(annCtx, annCurrent);
+  if (withUi && selected) drawSelection(selected);
+}
+
+/** Seçim çerçevesi + tutamaçlar. Ekranda sabit boyutta görünsün diye px() ile ölçeklenir. */
+function drawSelection(s) {
+  const b = bounds(annCtx, s);
+  const pad = px(5);
+  annCtx.save();
+  annCtx.strokeStyle = '#4de3ff';
+  annCtx.lineWidth = px(1.5);
+  annCtx.setLineDash([px(5), px(4)]);
+  annCtx.strokeRect(b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2);
+  annCtx.setLineDash([]);
+  const r = px(5);
+  for (const h of handles(s)) {
+    annCtx.beginPath();
+    if (h.id === 'c') annCtx.arc(h.x, h.y, r, 0, Math.PI * 2);
+    else annCtx.rect(h.x - r, h.y - r, r * 2, r * 2);
+    annCtx.fillStyle = '#fff'; annCtx.fill();
+    annCtx.lineWidth = px(1.5); annCtx.stroke();
+  }
+  annCtx.restore();
 }
 
 function annPos(e) {
@@ -89,101 +202,175 @@ function annPos(e) {
   };
 }
 
-/** Değişikliği geçmişe yaz (ekleme · silme · taşıma hepsi aynı yoldan). */
+/** Değişikliği geçmişe yaz (ekleme · silme · taşıma · ayar hepsi aynı yoldan). */
 function pushHistory() { history.push(annShapes); changed(); }
-function applyHistory(list) { if (!list) return; annShapes = list; redrawAnn(); changed(); }
+function applyHistory(list) {
+  if (!list) return;
+  annShapes = list;
+  setSelected(null); // eski seçim artık listede olmayan bir kopyayı gösterirdi
+  syncOptions(); redrawAnn(); changed();
+}
 function commitShape(s) { annShapes.push(s); pushHistory(); redrawAnn(); }
 function annUndo() { applyHistory(history.undo()); }
 function annRedo() { applyHistory(history.redo()); }
 
+/** Yerleşik şekli sürüklemeye başla (seçim aracı · metin/numara aracında kendi tipi). */
+function startMove(e, s, p) {
+  e.preventDefault();
+  select(s);
+  drag = { mode: 'move', last: p, moved: false };
+  annCanvas.setPointerCapture(e.pointerId);
+}
+
 function onPointerDown(e) {
   if (e.button !== 0) return;
   const p = annPos(e);
+  const tol = px(6);
 
-  // TAŞIMA — yerleşik bir yazının/numaranın ÜSTÜNE basıldıysa yenisini
-  // eklemek yerine onu sürükle. Yazı bir kez konunca yeri değiştirilemiyordu;
-  // yanlış yere konan yazı için tek çare geri alıp baştan yazmaktı.
-  // Ayrı bir "taşı" aracı eklenmedi: üstüne basmak yeterince açık bir niyet,
-  // boş alana basmak eskisi gibi yeni şekil ekliyor.
-  if (annTool === 'text' || annTool === 'step') {
-    const hit = hitMovable(annCtx, annShapes, p);
-    if (hit) {
+  if (annTool === 'select') {
+    const h = handleAt(p);
+    if (h) {
       e.preventDefault();
-      annDrag = { shape: hit, dx: p.x - hit.x, dy: p.y - hit.y };
+      drag = { mode: 'resize', id: h.id, orig: structuredClone(selected), moved: false };
       annCanvas.setPointerCapture(e.pointerId);
       return;
     }
+    const hit = shapeAt(annCtx, annShapes, p, tol);
+    if (hit) startMove(e, hit, p); else select(null);
+    return;
   }
+
+  // TAŞIMA kısayolu: metin/numara aracında kendi tipinin ÜSTÜNE basmak onu sürükler
+  // (yanlış yere konan yazı için geri al-baştan yaz gerekmesin). Boş alana basmak yenisini ekler.
+  if (annTool === 'text' || annTool === 'step') {
+    const hit = shapeAt(annCtx, annShapes, p, tol, (s) => s.type === annTool);
+    if (hit) { startMove(e, hit, p); return; }
+  }
+  if (selected) select(null);
 
   if (annTool === 'text') {
     e.preventDefault();
-    openTextInput(e, (text) => {
-      const size = Math.max(14, Math.round(annLineW * 4 * (annWidthMult / 2)));
-      commitShape({ type: 'text', x: p.x, y: p.y, text, color: annColor, size });
-    });
+    openTextInput(e, (text) => commitShape(newShape('text', { x: p.x, y: p.y, text })));
     return;
   }
   if (annTool === 'step') {
-    // Numara ŞEKİLLERDEN TÜRETİLİR, ayrı bir sayaçta tutulmaz.
-    // Eskiden `annStepN += 1` vardı ve `annUndo` onu azaltmıyordu: 1·2·3 koyup
-    // geri alınca sıradaki numara 3 değil 4 oluyordu, numaralar atlıyordu.
-    // Sayaç zaten türetilebilir bir bilgiydi; saklandığı için şekil listesiyle
-    // ayrışabiliyordu.
-    commitShape({ type: 'step', x: p.x, y: p.y, n: nextStepNo(), color: annColor, r: Math.max(12, annLineW * 4) });
+    // Numara ŞEKİLLERDEN TÜRETİLİR, ayrı bir sayaçta tutulmaz (geri almada atlamasın).
+    commitShape(newShape('step', { x: p.x, y: p.y, n: nextStepNo() }));
     return;
   }
   annCanvas.setPointerCapture(e.pointerId);
-  const lw = lwNow();
-  if (annTool === 'pen' || annTool === 'highlight') annCurrent = { type: annTool, color: annColor, lw, points: [p] };
-  else annCurrent = { type: annTool, color: annColor, lw, _a: p, x1: p.x, y1: p.y, x2: p.x, y2: p.y, x: p.x, y: p.y, w: 0, h: 0 };
+  if (KIND[annTool] === 'path') annCurrent = newShape(annTool, { points: [p] });
+  else annCurrent = { ...newShape(annTool, { x1: p.x, y1: p.y, x2: p.x, y2: p.y, x: p.x, y: p.y, w: 0, h: 0 }), _a: p };
   redrawAnn();
 }
 
 function onPointerMove(e) {
-  // Taşıma çizimden ÖNCE: sürüklenen yerleşik şekil varsa onu konumlandır.
-  if (annDrag) {
-    const q = annPos(e);
-    annDrag.shape.x = q.x - annDrag.dx;
-    annDrag.shape.y = q.y - annDrag.dy;
+  const p = annPos(e);
+  if (drag && !selected) drag = null; // emniyet: sahipsiz sürükleme
+  if (drag) {
+    if (drag.mode === 'move') { moveShape(selected, p.x - drag.last.x, p.y - drag.last.y); drag.last = p; }
+    else dragHandle(selected, drag.id, p, drag.orig, e.shiftKey);
+    drag.moved = true;
     redrawAnn();
     return;
   }
-  if (!annCurrent) return;
-  const p = annPos(e);
-  if (annCurrent.type === 'pen' || annCurrent.type === 'highlight') annCurrent.points.push(p);
-  else if (annCurrent.type === 'arrow') { annCurrent.x2 = p.x; annCurrent.y2 = p.y; }
-  else { const r = rectFrom(annCurrent._a, p); annCurrent.x = r.x; annCurrent.y = r.y; annCurrent.w = r.w; annCurrent.h = r.h; }
+  if (!annCurrent) { updateCursor(p); return; }
+  const k = KIND[annCurrent.type];
+  const q = e.shiftKey && k !== 'path' ? constrain(k, annCurrent._a, p) : p;
+  if (k === 'path') annCurrent.points.push(p);
+  else if (k === 'line') {
+    annCurrent.x2 = q.x; annCurrent.y2 = q.y;
+    if (annCurrent.head === 'curve') Object.assign(annCurrent, defaultControl(annCurrent));
+  } else Object.assign(annCurrent, rectFrom(annCurrent._a, q));
   redrawAnn();
 }
 
+const RESIZE_CURSOR = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize' };
+/** İmleç ne olacağını söylesin: tutamaç → boyutlandır, şekil → taşı. */
+function updateCursor(p) {
+  let c = 'crosshair';
+  if (annTool === 'select') {
+    const h = handleAt(p);
+    c = h ? (RESIZE_CURSOR[h.id] || 'grab') : (shapeAt(annCtx, annShapes, p, px(6)) ? 'move' : 'default');
+  } else if ((annTool === 'text' || annTool === 'step') && shapeAt(annCtx, annShapes, p, px(6), (s) => s.type === annTool)) {
+    c = 'move';
+  }
+  annCanvas.style.cursor = c;
+}
+
 function finishAnn() {
-  // Taşıma bitti: şekil zaten `annShapes` içinde ve yeni konumu yazılı.
-  // `commitShape` çağrılmaz (yeni şekil eklenmedi) ama tarihe YAZILIR —
-  // böylece "geri al" taşımayı geri alır, şekli silmez.
-  if (annDrag) { annDrag = null; pushHistory(); return; }
+  // Taşıma/boyutlandırma bitti: şekil zaten listede, yeni hâli yazılı. Geçmişe YAZILIR —
+  // "geri al" taşımayı geri alır, şekli silmez.
+  if (drag) {
+    const moved = drag.moved; drag = null;
+    if (!moved) return;
+    // Taşınan/boyutlanan otomatik maske artık kullanıcının kutusu: "N alan gizlendi" etiketi
+    // yalnız DOKUNULMAMIŞ otomatik kutuları saysın (kutu artık o veriyi örtmüyor olabilir).
+    delete selected.auto;
+    // Sıfıra indirilmiş kutu görünmez ama sayılırdı → sil.
+    if (KIND[selected.type] === 'box' && (selected.w < 2 || selected.h < 2)) {
+      annShapes = annShapes.filter((x) => x !== selected);
+      setSelected(null);
+      syncOptions();
+    }
+    pushHistory(); redrawAnn();
+    return;
+  }
   if (!annCurrent) return;
   const s = annCurrent; annCurrent = null;
-  const isBox = s.type === 'rect' || s.type === 'redact' || s.type === 'ellipse';
-  const tinyBox = isBox && (s.w < 4 || s.h < 4);
+  delete s._a;
+  const k = KIND[s.type];
+  const tinyBox = k === 'box' && (s.w < 4 || s.h < 4);
   // Gizle aracıyla mevcut kutuya TIKLAMAK (sürüklemeden) = kaldır (yanlış alarm).
   if (s.type === 'redact' && tinyBox) {
-    const i = hitRedact(annShapes, s._a);
-    if (i >= 0) { annShapes.splice(i, 1); pushHistory(); }
+    const hit = shapeAt(annCtx, annShapes, { x: s.x, y: s.y }, 0, (x) => x.type === 'redact');
+    if (hit) { annShapes = annShapes.filter((x) => x !== hit); pushHistory(); }
     redrawAnn();
     return;
   }
-  const tinyArrow = s.type === 'arrow' && Math.hypot(s.x2 - s.x1, s.y2 - s.y1) < 5;
-  const tinyLine = (s.type === 'pen' || s.type === 'highlight') && s.points.length < 2;
-  if (!tinyBox && !tinyArrow && !tinyLine) commitShape(s);
+  const tinyLine = k === 'line' && Math.hypot(s.x2 - s.x1, s.y2 - s.y1) < 5;
+  const tinyPath = k === 'path' && s.points.length < 2;
+  if (!tinyBox && !tinyLine && !tinyPath) commitShape(s);
   else redrawAnn();
 }
-// Seçili olan yalnız renkle değil aria-pressed ile de belli (ekran okuyucu).
-function setPressed(el, on) { el.classList.toggle('active', on); el.setAttribute('aria-pressed', String(on)); }
+
+/** Çift tık: metni yerinde düzenle. Boşaltılırsa silinir. */
+function onDoubleClick(e) {
+  // Yalnız seç/metin aracında: başka araçta çift tığın iki tıkı önce şekil ekliyordu (ör. iki numara).
+  if (annTool !== 'select' && annTool !== 'text') return;
+  const s = shapeAt(annCtx, annShapes, annPos(e), px(4), (x) => x.type === 'text');
+  if (!s) return;
+  select(s);
+  openTextInput(e, (text) => {
+    if (text) s.text = text; else { annShapes = annShapes.filter((x) => x !== s); setSelected(null); }
+    pushHistory(); syncOptions(); redrawAnn();
+  }, s.text);
+}
 
 function selectTool(tool) {
   annTool = tool;
-  document.body.dataset.tool = tool; // araç çubuğu seçili aracın ayarlarını gösterir (css/annotate.css)
-  document.querySelectorAll('.tool').forEach((x) => setPressed(x, x.dataset.tool === tool));
+  setSelected(null);
+  document.body.dataset.tool = tool;
+  document.querySelectorAll('.tool').forEach((x) => { const on = x.dataset.tool === tool; x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)); });
+  annCanvas.style.cursor = tool === 'select' ? 'default' : 'crosshair';
+  syncOptions();
+  redrawAnn();
+  savePrefs(annTool);
+}
+
+/** Önizleme (renk seçicide sürüklerken): geçmiş ve kayıt YOK — bırakınca pickOption bir kez yazar. */
+function previewOption(name, v) {
+  opts[name] = v;
+  if (selected) applyOpt(selected, name, v);
+  syncOptions(); redrawAnn();
+}
+
+/** Çubuktan bir ayar seçildi: seçili şekil varsa ona da uygulanır, yeni şekiller için hatırlanır. */
+function pickOption(name, v) {
+  opts[name] = v;
+  if (selected && applyOpt(selected, name, v)) { pushHistory(); redrawAnn(); }
+  syncOptions();
+  savePrefs(annTool);
 }
 
 /**
@@ -195,25 +382,23 @@ export function handleAnnotateKey(e) {
   const k = (e.key || '').toLowerCase();
   if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) annRedo(); else annUndo(); return true; }
   if (mod && k === 'y') { e.preventDefault(); annRedo(); return true; }
+  if (mod && k === 'd' && selected) { e.preventDefault(); duplicateSelected(); return true; }
+  if (selected && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); deleteSelected(); return true; }
+  if (selected && e.key === 'Escape') { e.preventDefault(); select(null); return true; }
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (selected && ARROWS[e.key]) {
+    e.preventDefault();
+    const step = Math.max(1, Math.round(px(e.shiftKey ? 10 : 1))); // ekran pikseli kadar
+    nudge(ARROWS[e.key][0] * step, ARROWS[e.key][1] * step);
+    return true;
+  }
   if (!mod && !e.altKey && !e.shiftKey && TOOL_KEYS[k]) { selectTool(TOOL_KEYS[k]); return true; }
   return false;
 }
 
-export function initAnnotate() {
-  document.body.dataset.tool = annTool;
+export async function initAnnotate() {
   document.querySelectorAll('.tool').forEach((b) => { b.onclick = () => selectTool(b.dataset.tool); });
-  document.querySelectorAll('.sw').forEach((b) => {
-    b.onclick = () => {
-      annColor = b.dataset.color;
-      document.querySelectorAll('.sw').forEach((x) => setPressed(x, x === b));
-    };
-  });
-  document.querySelectorAll('.w').forEach((b) => {
-    b.onclick = () => {
-      annWidthMult = parseFloat(b.dataset.w);
-      document.querySelectorAll('.w').forEach((x) => setPressed(x, x === b));
-    };
-  });
+  initOptions(pickOption, previewOption);
   $('undoBtn').onclick = annUndo;
   $('redoBtn').onclick = annRedo;
 
@@ -221,4 +406,8 @@ export function initAnnotate() {
   annCanvas.addEventListener('pointermove', onPointerMove);
   annCanvas.addEventListener('pointerup', finishAnn);
   annCanvas.addEventListener('pointercancel', finishAnn);
+  annCanvas.addEventListener('dblclick', onDoubleClick);
+
+  const saved = await loadPrefs();
+  selectTool(saved && document.querySelector(`.tool[data-tool="${saved}"]`) ? saved : annTool);
 }

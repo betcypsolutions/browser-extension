@@ -5,6 +5,9 @@
   background: rgba(22, 26, 38, 0.92); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--lift);
 }
 #annStage .canvas-bg { padding-top: 1rem; }
+/* Alt çubuk: seçenekler, ana çubuğun hemen altında, daha sakin. */
+.dock-sub { margin-top: 0.4rem; padding: 0.2rem 0.3rem; min-height: 40px; background: rgba(16, 19, 28, 0.92); border-color: var(--border-soft); }
+.dock-sub .dock-group:not([hidden]) ~ .dock-group:not([hidden]) { padding-left: 0.4rem; margin-left: 0.15rem; border-left: 1px solid var(--border); }
 .dock-group { display: flex; align-items: center; gap: 2px; }
 .dock-sep { width: 1px; height: 22px; background: var(--border); margin: 0 0.25rem; }
 .tool, .tool-btn {
@@ -41,10 +44,31 @@
 .w[data-w="1"] .dot { width: 4px; height: 4px; }
 .w[data-w="2"] .dot { width: 7px; height: 7px; }
 .w[data-w="3.5"] .dot { width: 11px; height: 11px; }
-/* Gizle'de renk/kalınlık anlamsız: yerine nasıl kullanılır. */
-.opt-redact { display: none; font-size: 0.76rem; color: var(--muted); padding: 0 0.6rem; white-space: nowrap; }
-body[data-tool="redact"] .opt-color, body[data-tool="redact"] .opt-width { display: none; }
-body[data-tool="redact"] .opt-redact { display: flex; }
+/* Seçenek grupları: yalnız düzenlenen şeye uyanlar görünür (annotate/options.js FOR). */
+.dock-group[hidden] { display: none; }
+.dock-hint { font-size: 0.76rem; color: var(--muted); padding: 0 0.6rem; white-space: nowrap; }
+.w[data-w="5.5"] .dot { width: 15px; height: 15px; }
+.opt {
+  width: 32px; height: 32px; border-radius: 8px; border: 0; padding: 0; background: transparent; color: var(--muted);
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s;
+}
+.opt:hover { background: var(--card-2); color: var(--text); }
+.opt.active { background: var(--ice-soft); color: var(--ice); }
+.opt .i { width: 17px; height: 17px; }
+/* Yazı düğmelerinde harf, gösterdiği şeyin kendisi (boyut / stil önizlemesi). */
+.ta { font-weight: 700; line-height: 1; font-family: system-ui, sans-serif; }
+.ta-s { font-size: 10px; } .ta-m { font-size: 13px; } .ta-l { font-size: 16px; } .ta-xl { font-size: 19px; }
+.ts-outline { font-size: 13px; -webkit-text-fill-color: transparent; -webkit-text-stroke: 1px currentColor; }
+.ts-label { font-size: 11px; padding: 2px 4px; border-radius: 4px; background: currentColor; -webkit-text-fill-color: var(--card); }
+.ts-plain { font-size: 13px; font-weight: 500; }
+/* Özel renk: renk tekerleği; seçilince o rengi gösterir. Yerel <input type=color> üstte, görünmez. */
+.sw-custom {
+  position: relative; overflow: hidden;
+  background: conic-gradient(#ef4444, #f59e0b, #facc15, #22c55e, #4de3ff, #3b82f6, #a855f7, #ef4444);
+}
+.sw-custom.active { background: var(--c); }
+.sw-custom input { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.sw-custom:focus-within { outline: 2px solid var(--ice); outline-offset: 2px; }
 
 /* Otomatik gizleme bilgisi: görselin sol altında yüzen şerit */
 .mask-float { position: absolute; left: 1rem; bottom: 1rem; z-index: 5; max-width: min(560px, calc(100% - 2rem)); }

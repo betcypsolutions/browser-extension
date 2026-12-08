@@ -1,8 +1,32 @@
-// Şekiller: her tipin nasıl ÇİZİLDİĞİ ve nereye tıklanınca YAKALANDIĞI burada.
-// Yeni bir şekil tipi = buraya çizim + yakalama; araç/fare kodu (annotate.js) değişmez.
+// Şekiller: her tipin nasıl ÇİZİLDİĞİ, nereden YAKALANDIĞI, nasıl TAŞINIP BOYUTLANDIĞI.
+// Yeni bir şekil tipi = KIND'a bir satır + drawShape'e bir dal; fare kodu (annotate.js) değişmez.
+//
+// Geometri dört aileye ayrılır; taşıma/tutamaç/yakalama aileye göre çalışır:
+//   box   {x,y,w,h}               kutu · daire · gizle
+//   line  {x1,y1,x2,y2,[cx,cy]}   ok · düz çizgi (eğri ok: cx,cy kontrol noktası)
+//   path  {points:[{x,y}]}        kalem · fosforlu
+//   point {x,y}                   numara (r) · metin (size, text)
 
 /** Gizleme kutusunun zemini (desen üstüne çizilir). Testler bu rengi arar. */
 export const REDACT_FILL = '#16181d';
+
+export const KIND = {
+  rect: 'box', ellipse: 'box', redact: 'box',
+  arrow: 'line', line: 'line',
+  pen: 'path', highlight: 'path',
+  step: 'point', text: 'point',
+};
+
+const FONT = 'system-ui, sans-serif';
+const textFont = (s) => (s.tstyle === 'plain' ? '500 ' : '700 ') + s.size + 'px ' + FONT;
+
+/** Renk açık mı? (üstüne koyu yazı/kontur gelsin) */
+export function isLight(hex) {
+  const n = parseInt(String(hex).slice(1), 16);
+  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160;
+}
+
+// ---------- çizim ----------
 
 export function drawShape(ctx, s) {
   ctx.save();
@@ -21,16 +45,18 @@ export function drawShape(ctx, s) {
     ctx.stroke();
     ctx.strokeStyle = '#5b6270'; ctx.lineWidth = Math.max(1, step / 4);
     ctx.strokeRect(s.x, s.y, s.w, s.h);
-  } else if (s.type === 'rect') {
-    ctx.strokeStyle = s.color; ctx.lineWidth = s.lw;
-    ctx.strokeRect(s.x, s.y, s.w, s.h);
-  } else if (s.type === 'ellipse') {
-    ctx.strokeStyle = s.color; ctx.lineWidth = s.lw;
+  } else if (s.type === 'rect' || s.type === 'ellipse') {
     ctx.beginPath();
-    ctx.ellipse(s.x + s.w / 2, s.y + s.h / 2, Math.max(1, s.w / 2), Math.max(1, s.h / 2), 0, 0, Math.PI * 2);
-    ctx.stroke();
-  } else if (s.type === 'arrow') {
-    drawArrow(ctx, s.x1, s.y1, s.x2, s.y2, s.color, s.lw);
+    if (s.type === 'rect') ctx.rect(s.x, s.y, s.w, s.h);
+    else ctx.ellipse(s.x + s.w / 2, s.y + s.h / 2, Math.max(1, s.w / 2), Math.max(1, s.h / 2), 0, 0, Math.PI * 2);
+    if (s.fill === 'soft' || s.fill === 'solid') {
+      ctx.globalAlpha = s.fill === 'soft' ? 0.22 : 1;
+      ctx.fillStyle = s.color; ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    stroke(ctx, s);
+  } else if (s.type === 'arrow' || s.type === 'line') {
+    drawLine(ctx, s);
   } else if (s.type === 'pen' || s.type === 'highlight') {
     if (s.type === 'highlight') { ctx.globalAlpha = 0.35; ctx.lineWidth = s.lw * 5; }
     else ctx.lineWidth = s.lw;
@@ -39,64 +65,217 @@ export function drawShape(ctx, s) {
     s.points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.stroke();
   } else if (s.type === 'text') {
-    ctx.font = '600 ' + s.size + 'px system-ui, sans-serif';
-    ctx.textBaseline = 'top';
-    ctx.lineWidth = Math.max(2, s.size / 7); ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.strokeText(s.text, s.x, s.y);
-    ctx.fillStyle = s.color; ctx.fillText(s.text, s.x, s.y);
+    drawText(ctx, s);
   } else if (s.type === 'step') {
     ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
     ctx.fillStyle = s.color; ctx.fill();
     ctx.lineWidth = Math.max(2, s.r / 8); ctx.strokeStyle = '#fff'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(s.r * 1.2) + 'px system-ui, sans-serif';
+    ctx.fillStyle = isLight(s.color) ? '#111' : '#fff';
+    ctx.font = '700 ' + Math.round(s.r * 1.2) + 'px ' + FONT;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(s.n), s.x, s.y + 1);
   }
   ctx.restore();
 }
 
-function drawArrow(ctx, x1, y1, x2, y2, color, lw) {
+function stroke(ctx, s) {
+  ctx.strokeStyle = s.color; ctx.lineWidth = s.lw;
+  if (s.dash === 'dashed') ctx.setLineDash([s.lw * 3, s.lw * 2]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function arrowHead(ctx, x, y, ang, lw, color) {
   const head = Math.max(10, lw * 3.2);
-  const ang = Math.atan2(y2 - y1, x2 - x1);
-  ctx.strokeStyle = color; ctx.fillStyle = color;
-  ctx.lineWidth = lw; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x2, y2);
-  ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
-  ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.lineTo(x - head * Math.cos(ang - Math.PI / 6), y - head * Math.sin(ang - Math.PI / 6));
+  ctx.lineTo(x - head * Math.cos(ang + Math.PI / 6), y - head * Math.sin(ang + Math.PI / 6));
   ctx.closePath(); ctx.fill();
 }
 
-/**
- * Verilen noktadaki taşınabilir şekil (üstteki önce). Yalnız NOKTASAL şekiller
- * taşınır: yazı ve numara. Kalem/ok/kutu gibi sürüklenerek çizilenlerin
- * taşınması ayrı bir iş (hepsinin noktalarını kaydırmak gerekir).
- */
-export function hitMovable(ctx, shapes, p) {
-  for (let i = shapes.length - 1; i >= 0; i--) {
-    const s = shapes[i];
-    if (s.type === 'step') {
-      if (Math.hypot(p.x - s.x, p.y - s.y) <= s.r) return s;
-    } else if (s.type === 'text') {
-      ctx.font = '600 ' + s.size + 'px system-ui, sans-serif';
-      const w = ctx.measureText(s.text).width;
-      // `textBaseline = 'top'` ile çizildiği için kutu y'den AŞAĞI doğru.
-      if (p.x >= s.x && p.x <= s.x + w && p.y >= s.y && p.y <= s.y + s.size) return s;
-    }
-  }
-  return null;
+function drawLine(ctx, s) {
+  const curve = s.type === 'arrow' && s.head === 'curve' && s.cx != null;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(s.x1, s.y1);
+  if (curve) ctx.quadraticCurveTo(s.cx, s.cy, s.x2, s.y2); else ctx.lineTo(s.x2, s.y2);
+  stroke(ctx, s);
+  if (s.type !== 'arrow') return;
+  // Ucun yönü: eğride kontrol noktasından uca teğet.
+  const fx = curve ? s.cx : s.x1, fy = curve ? s.cy : s.y1;
+  arrowHead(ctx, s.x2, s.y2, Math.atan2(s.y2 - fy, s.x2 - fx), s.lw, s.color);
+  if (s.head === 'both') arrowHead(ctx, s.x1, s.y1, Math.atan2(s.y1 - s.y2, s.x1 - s.x2), s.lw, s.color);
 }
 
-/** Verilen noktadaki gizleme kutusu (üstteki önce) — tıklayınca kaldırmak için. */
-export function hitRedact(shapes, p) {
-  for (let i = shapes.length - 1; i >= 0; i--) {
-    const s = shapes[i];
-    if (s.type === 'redact' && p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h) return i;
-  }
-  return -1;
+/** Metin kutusu (etiket dolgusu dahil) — çizim, yakalama ve seçim aynı ölçüyü kullanır. */
+export function textBox(ctx, s) {
+  ctx.save();
+  ctx.font = textFont(s);
+  const w = ctx.measureText(s.text).width;
+  ctx.restore();
+  const pad = s.tstyle === 'label' ? Math.round(s.size * 0.35) : 0;
+  return { x: s.x - pad, y: s.y - pad, w: w + pad * 2, h: s.size * 1.15 + pad * 2 };
 }
+
+function drawText(ctx, s) {
+  const b = textBox(ctx, s);
+  ctx.font = textFont(s);
+  ctx.textBaseline = 'top';
+  if (s.tstyle === 'label') {
+    // Etiket: renkli zemin, üstünde okunur yazı — her arka planda net.
+    ctx.fillStyle = s.color;
+    ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, Math.round(s.size * 0.3)); ctx.fill();
+    ctx.fillStyle = isLight(s.color) ? '#111' : '#fff';
+    ctx.fillText(s.text, s.x, s.y + s.size * 0.08);
+    return;
+  }
+  if (s.tstyle !== 'plain') {
+    // Kontur: açık renkli yazıya koyu, koyu yazıya açık kontur → her zeminde okunur.
+    ctx.lineWidth = Math.max(2, s.size / 7); ctx.lineJoin = 'round';
+    ctx.strokeStyle = isLight(s.color) ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.9)';
+    ctx.strokeText(s.text, s.x, s.y);
+  }
+  ctx.fillStyle = s.color; ctx.fillText(s.text, s.x, s.y);
+}
+
+// ---------- geometri (saf; test/editor/shapes.test.js) ----------
 
 /** İki köşe noktasından dikdörtgen (hangi yöne sürüklenirse sürüklensin). */
 export function rectFrom(a, b) {
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
+}
+
+/** Shift: kutuyu kareye, çizgiyi 45°'nin katına kilitle. a sabit nokta, b fare. */
+export function constrain(kind, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if (kind === 'box') {
+    const m = Math.max(Math.abs(dx), Math.abs(dy));
+    return { x: a.x + Math.sign(dx || 1) * m, y: a.y + Math.sign(dy || 1) * m };
+  }
+  const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+  const len = Math.hypot(dx, dy);
+  return { x: a.x + Math.cos(ang) * len, y: a.y + Math.sin(ang) * len };
+}
+
+/** Eğri ok için varsayılan kontrol noktası: ortadan dik yönde, boyun %25'i kadar. */
+export function defaultControl(s) {
+  const dx = s.x2 - s.x1, dy = s.y2 - s.y1;
+  return { cx: (s.x1 + s.x2) / 2 - dy * 0.25, cy: (s.y1 + s.y2) / 2 + dx * 0.25 };
+}
+
+/** Eğriyi kısa doğrulara böl (yakalama ve sınır için yeterince hassas). */
+function curvePoints(s) {
+  const out = [];
+  for (let i = 0; i <= 16; i++) {
+    const t = i / 16, u = 1 - t;
+    out.push({ x: u * u * s.x1 + 2 * u * t * s.cx + t * t * s.x2, y: u * u * s.y1 + 2 * u * t * s.cy + t * t * s.y2 });
+  }
+  return out;
+}
+
+const linePoints = (s) => (s.head === 'curve' && s.cx != null ? curvePoints(s) : [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }]);
+
+/** Şeklin sınır kutusu (seçim çerçevesi). */
+export function bounds(ctx, s) {
+  const k = KIND[s.type];
+  if (k === 'box') return { x: s.x, y: s.y, w: s.w, h: s.h };
+  if (s.type === 'text') return textBox(ctx, s);
+  if (s.type === 'step') return { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 };
+  const pts = k === 'line' ? linePoints(s) : s.points;
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const t = dx || dy ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy))) : 0;
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+const inside = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+
+/**
+ * p noktası şekle değiyor mu? tol: görsel pikseli cinsinden tolerans.
+ * İçi boş kutu/daire yalnız KENARINDAN yakalanır: içine tıklamak alttaki şekli seçebilsin.
+ */
+export function hits(ctx, s, p, tol) {
+  const k = KIND[s.type];
+  if (s.type === 'text') return inside(p, textBox(ctx, s));
+  if (s.type === 'step') return Math.hypot(p.x - s.x, p.y - s.y) <= s.r + tol;
+  if (k === 'box') {
+    const filled = s.type === 'redact' || s.fill === 'soft' || s.fill === 'solid';
+    const t = tol + (s.lw || 0) / 2;
+    if (s.type === 'ellipse') {
+      const rx = Math.max(1, s.w / 2), ry = Math.max(1, s.h / 2);
+      const d = Math.hypot((p.x - s.x - rx) / rx, (p.y - s.y - ry) / ry); // 1 = kenar
+      // ponytail: tolerans kısa yarıçapla ölçekleniyor; çok ince uzun elipste uzun ucun yakalama
+      // alanı birkaç kat büyür. Sorun olursa kenara gerçek uzaklığı (sayısal) hesapla.
+      const r = Math.min(rx, ry);
+      return filled ? d <= 1 + t / r : Math.abs(d - 1) * r <= t;
+    }
+    const outer = inside(p, { x: s.x - t, y: s.y - t, w: s.w + 2 * t, h: s.h + 2 * t });
+    if (filled) return outer;
+    const inner = s.w > 2 * t && s.h > 2 * t && inside(p, { x: s.x + t, y: s.y + t, w: s.w - 2 * t, h: s.h - 2 * t });
+    return outer && !inner;
+  }
+  const pts = k === 'line' ? linePoints(s) : s.points;
+  const t = tol + (s.type === 'highlight' ? s.lw * 2.5 : s.lw / 2);
+  if (pts.length === 1) return Math.hypot(p.x - pts[0].x, p.y - pts[0].y) <= t;
+  for (let i = 1; i < pts.length; i++) if (segDist(p, pts[i - 1], pts[i]) <= t) return true;
+  return false;
+}
+
+/** p'deki en üstteki şekil (sonra çizilen üstte). filter: yalnız bazı tipler. */
+export function shapeAt(ctx, shapes, p, tol, filter) {
+  for (let i = shapes.length - 1; i >= 0; i--) {
+    const s = shapes[i];
+    if ((!filter || filter(s)) && hits(ctx, s, p, tol)) return s;
+  }
+  return null;
+}
+
+/** Şekli dx,dy kadar kaydır (yerinde). */
+export function moveShape(s, dx, dy) {
+  const k = KIND[s.type];
+  if (k === 'line') {
+    s.x1 += dx; s.y1 += dy; s.x2 += dx; s.y2 += dy;
+    if (s.cx != null) { s.cx += dx; s.cy += dy; }
+  } else if (k === 'path') {
+    for (const p of s.points) { p.x += dx; p.y += dy; }
+  } else { s.x += dx; s.y += dy; }
+}
+
+/** Boyutlandırma tutamaçları: kutuda 4 köşe, çizgide 2 uç (+ eğri okta kontrol noktası). */
+export function handles(s) {
+  const k = KIND[s.type];
+  if (k === 'box') {
+    return [
+      { id: 'nw', x: s.x, y: s.y }, { id: 'ne', x: s.x + s.w, y: s.y },
+      { id: 'sw', x: s.x, y: s.y + s.h }, { id: 'se', x: s.x + s.w, y: s.y + s.h },
+    ];
+  }
+  if (k === 'line') {
+    const out = [{ id: 'p1', x: s.x1, y: s.y1 }, { id: 'p2', x: s.x2, y: s.y2 }];
+    if (s.head === 'curve' && s.cx != null) out.push({ id: 'c', x: s.cx, y: s.cy });
+    return out;
+  }
+  // ponytail: kalem/fosforlu/metin/numara yalnız taşınır; boyutları çubuktaki kalınlık /
+  // yazı boyutuyla değişir. Serbest çizimi ölçeklemek istenirse noktaları sınır kutusuna göre ölçekle.
+  return [];
+}
+
+/** Tutamaç sürükleniyor. orig: sürükleme başındaki kopya, p: fare, shift: oranı kilitle. */
+export function dragHandle(s, id, p, orig, shift) {
+  if (KIND[s.type] === 'box') {
+    const opp = { nw: 'se', ne: 'sw', sw: 'ne', se: 'nw' }[id];
+    const a = handles(orig).find((h) => h.id === opp);
+    Object.assign(s, rectFrom(a, shift ? constrain('box', a, p) : p));
+  } else if (id === 'c') {
+    s.cx = p.x; s.cy = p.y;
+  } else {
+    const fixed = id === 'p1' ? { x: orig.x2, y: orig.y2 } : { x: orig.x1, y: orig.y1 };
+    const q = shift ? constrain('line', fixed, p) : p;
+    if (id === 'p1') { s.x1 = q.x; s.y1 = q.y; } else { s.x2 = q.x; s.y2 = q.y; }
+  }
 }

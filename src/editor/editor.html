@@ -40,6 +40,15 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="M5.5 3.5l12.5 7-5.4 1.6-2.7 5.4z"/></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/></symbol>
+    <symbol id="i-fill-none" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/></symbol>
+    <symbol id="i-fill-soft" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3" fill="currentColor" fill-opacity=".3"/></symbol>
+    <symbol id="i-fill-solid" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3" fill="currentColor"/></symbol>
+    <symbol id="i-dash-solid" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="i-dash-dashed" viewBox="0 0 24 24"><path d="M4 12h3M10.5 12h3M17 12h3"/></symbol>
+    <symbol id="i-head-both" viewBox="0 0 24 24"><path d="M6 18L18 6"/><path d="M11 6h7v7"/><path d="M13 18H6v-7"/></symbol>
+    <symbol id="i-head-curve" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 13-13"/><path d="M13.5 3.5L18 6l-2.5 4.5"/></symbol>
   </svg>
 
   <header>
@@ -67,38 +76,73 @@
 
     <!-- 2. İşaretle: üstte tek araç çubuğu, altında görsel (sahnenin tamamı görselin) -->
     <section class="stage" id="annStage">
-      <div class="dock" role="toolbar" aria-label="İşaretleme araçları">
+      <div class="dock" role="group" aria-label="İşaretleme araçları">
         <div class="dock-group">
-          <button type="button" class="tool active" aria-pressed="true" data-tool="pen" aria-label="Kalem (P)"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg><span class="tip">Kalem<kbd>P</kbd></span></button>
-          <button type="button" class="tool" aria-pressed="false" data-tool="highlight" aria-label="Fosforlu (H)"><svg class="i" aria-hidden="true"><use href="#i-highlight"/></svg><span class="tip">Fosforlu<kbd>H</kbd></span></button>
-          <button type="button" class="tool" aria-pressed="false" data-tool="arrow" aria-label="Ok (A)"><svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg><span class="tip">Ok<kbd>A</kbd></span></button>
-          <button type="button" class="tool" aria-pressed="false" data-tool="rect" aria-label="Kutu (R)"><svg class="i" aria-hidden="true"><use href="#i-rect"/></svg><span class="tip">Kutu<kbd>R</kbd></span></button>
-          <button type="button" class="tool" aria-pressed="false" data-tool="ellipse" aria-label="Daire (O)"><svg class="i" aria-hidden="true"><use href="#i-ellipse"/></svg><span class="tip">Daire<kbd>O</kbd></span></button>
-          <button type="button" class="tool" aria-pressed="false" data-tool="text" aria-label="Metin (T)"><svg class="i" aria-hidden="true"><use href="#i-text"/></svg><span class="tip">Metin<kbd>T</kbd><small>Yazıyı sürükle: taşı</small></span></button>
-          <button type="button" class="tool" aria-pressed="false" data-tool="step" aria-label="Numaralı adım (N)"><svg class="i" aria-hidden="true"><use href="#i-step"/></svg><span class="tip">Numaralı adım<kbd>N</kbd></span></button>
-          <button type="button" class="tool" aria-pressed="false" data-tool="redact" aria-label="Gizle (B)"><svg class="i" aria-hidden="true"><use href="#i-redact"/></svg><span class="tip">Gizle<kbd>B</kbd><small>Düz kutu, geri okunamaz</small></span></button>
+          <button type="button" class="tool" data-tool="select" aria-pressed="false" aria-label="Seç ve düzenle (V)"><svg class="i" aria-hidden="true"><use href="#i-select"/></svg><span class="tip">Seç ve düzenle<kbd>V</kbd><small>Taşı · köşeden boyutlandır · Delete: sil</small></span></button>
+          <span class="dock-sep" aria-hidden="true"></span>
+          <button type="button" class="tool" data-tool="pen" aria-pressed="false" aria-label="Kalem (P)"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg><span class="tip">Kalem<kbd>P</kbd></span></button>
+          <button type="button" class="tool" data-tool="highlight" aria-pressed="false" aria-label="Fosforlu (H)"><svg class="i" aria-hidden="true"><use href="#i-highlight"/></svg><span class="tip">Fosforlu<kbd>H</kbd></span></button>
+          <button type="button" class="tool" data-tool="arrow" aria-pressed="false" aria-label="Ok (A)"><svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg><span class="tip">Ok<kbd>A</kbd><small>Shift: 45° açılar</small></span></button>
+          <button type="button" class="tool" data-tool="line" aria-pressed="false" aria-label="Düz çizgi (L)"><svg class="i" aria-hidden="true"><use href="#i-line"/></svg><span class="tip">Düz çizgi<kbd>L</kbd><small>Shift: 45° açılar</small></span></button>
+          <button type="button" class="tool" data-tool="rect" aria-pressed="false" aria-label="Kutu (R)"><svg class="i" aria-hidden="true"><use href="#i-rect"/></svg><span class="tip">Kutu<kbd>R</kbd><small>Shift: kare</small></span></button>
+          <button type="button" class="tool" data-tool="ellipse" aria-pressed="false" aria-label="Daire (O)"><svg class="i" aria-hidden="true"><use href="#i-ellipse"/></svg><span class="tip">Daire<kbd>O</kbd><small>Shift: tam daire</small></span></button>
+          <button type="button" class="tool" data-tool="text" aria-pressed="false" aria-label="Metin (T)"><svg class="i" aria-hidden="true"><use href="#i-text"/></svg><span class="tip">Metin<kbd>T</kbd><small>Çift tık: düzenle · sürükle: taşı</small></span></button>
+          <button type="button" class="tool" data-tool="step" aria-pressed="false" aria-label="Numaralı adım (N)"><svg class="i" aria-hidden="true"><use href="#i-step"/></svg><span class="tip">Numaralı adım<kbd>N</kbd></span></button>
+          <button type="button" class="tool" data-tool="redact" aria-pressed="false" aria-label="Gizle (B)"><svg class="i" aria-hidden="true"><use href="#i-redact"/></svg><span class="tip">Gizle<kbd>B</kbd><small>Düz kutu, geri okunamaz</small></span></button>
         </div>
-        <span class="dock-sep" aria-hidden="true"></span>
-        <div class="dock-group opt-color swatches" aria-label="Renk">
-            <button type="button" class="sw active" aria-pressed="true" data-color="#ef4444" style="--c:#ef4444" aria-label="Kırmızı" title="Kırmızı"></button>
-            <button type="button" class="sw" aria-pressed="false" data-color="#f59e0b" style="--c:#f59e0b" aria-label="Turuncu" title="Turuncu"></button>
-            <button type="button" class="sw" aria-pressed="false" data-color="#22c55e" style="--c:#22c55e" aria-label="Yeşil" title="Yeşil"></button>
-            <button type="button" class="sw" aria-pressed="false" data-color="#3b82f6" style="--c:#3b82f6" aria-label="Mavi" title="Mavi"></button>
-            <button type="button" class="sw" aria-pressed="false" data-color="#111111" style="--c:#111111" aria-label="Siyah" title="Siyah"></button>
-            <button type="button" class="sw" aria-pressed="false" data-color="#ffffff" style="--c:#ffffff" aria-label="Beyaz" title="Beyaz"></button>
-        </div>
-        <div class="dock-group opt-width widths" aria-label="Kalınlık">
-          <button type="button" class="w" aria-pressed="false" data-w="1" aria-label="İnce" title="İnce"><span class="dot"></span></button>
-          <button type="button" class="w active" aria-pressed="true" data-w="2" aria-label="Orta" title="Orta"><span class="dot"></span></button>
-          <button type="button" class="w" aria-pressed="false" data-w="3.5" aria-label="Kalın" title="Kalın"><span class="dot"></span></button>
-        </div>
-        <div class="dock-group opt-redact">Sürükle: örter · kutuya tıkla: kaldırır</div>
         <span class="dock-sep" aria-hidden="true"></span>
         <div class="dock-group">
           <button type="button" class="tool-btn" id="undoBtn" aria-label="Geri al"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg><span class="tip">Geri al<kbd>Ctrl Z</kbd></span></button>
           <button type="button" class="tool-btn" id="redoBtn" aria-label="İleri al"><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg><span class="tip">İleri al<kbd>Ctrl ⇧ Z</kbd></span></button>
           <button type="button" class="tool-btn" id="annFullBtn" aria-label="Tam ekran"><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg><span class="tip">Tam ekran<kbd>F</kbd></span></button>
         </div>
+      </div>
+      <!-- Seçili aracın / şeklin ayarları: yalnız ona uyan gruplar görünür (annotate/options.js) -->
+      <div class="dock dock-sub" role="group" aria-label="Seçenekler">
+        <div class="dock-group swatches" data-group="color" aria-label="Renk">
+          <button type="button" class="sw" data-color="#ef4444" style="--c:#ef4444" aria-pressed="false" aria-label="Kırmızı" title="Kırmızı"></button>
+          <button type="button" class="sw" data-color="#f59e0b" style="--c:#f59e0b" aria-pressed="false" aria-label="Turuncu" title="Turuncu"></button>
+          <button type="button" class="sw" data-color="#facc15" style="--c:#facc15" aria-pressed="false" aria-label="Sarı" title="Sarı"></button>
+          <button type="button" class="sw" data-color="#22c55e" style="--c:#22c55e" aria-pressed="false" aria-label="Yeşil" title="Yeşil"></button>
+          <button type="button" class="sw" data-color="#3b82f6" style="--c:#3b82f6" aria-pressed="false" aria-label="Mavi" title="Mavi"></button>
+          <button type="button" class="sw" data-color="#a855f7" style="--c:#a855f7" aria-pressed="false" aria-label="Mor" title="Mor"></button>
+          <button type="button" class="sw" data-color="#111111" style="--c:#111111" aria-pressed="false" aria-label="Siyah" title="Siyah"></button>
+          <button type="button" class="sw" data-color="#ffffff" style="--c:#ffffff" aria-pressed="false" aria-label="Beyaz" title="Beyaz"></button>
+          <label class="sw sw-custom" title="Özel renk"><input type="color" id="customColor" value="#4de3ff" aria-label="Özel renk"></label>
+        </div>
+        <div class="dock-group widths" data-group="wm" aria-label="Kalınlık">
+          <button type="button" class="w" data-w="1" aria-pressed="false" aria-label="İnce" title="İnce"><span class="dot"></span></button>
+          <button type="button" class="w" data-w="2" aria-pressed="false" aria-label="Orta" title="Orta"><span class="dot"></span></button>
+          <button type="button" class="w" data-w="3.5" aria-pressed="false" aria-label="Kalın" title="Kalın"><span class="dot"></span></button>
+          <button type="button" class="w" data-w="5.5" aria-pressed="false" aria-label="Çok kalın" title="Çok kalın"><span class="dot"></span></button>
+        </div>
+        <div class="dock-group" data-group="fill" aria-label="Dolgu">
+          <button type="button" class="opt" data-opt="fill" data-val="none" aria-pressed="false" aria-label="İçi boş" title="İçi boş"><svg class="i" aria-hidden="true"><use href="#i-fill-none"/></svg></button>
+          <button type="button" class="opt" data-opt="fill" data-val="soft" aria-pressed="false" aria-label="Yarı saydam dolgu" title="Yarı saydam dolgu"><svg class="i" aria-hidden="true"><use href="#i-fill-soft"/></svg></button>
+          <button type="button" class="opt" data-opt="fill" data-val="solid" aria-pressed="false" aria-label="Dolu" title="Dolu"><svg class="i" aria-hidden="true"><use href="#i-fill-solid"/></svg></button>
+        </div>
+        <div class="dock-group" data-group="dash" aria-label="Çizgi">
+          <button type="button" class="opt" data-opt="dash" data-val="solid" aria-pressed="false" aria-label="Düz çizgi" title="Düz çizgi"><svg class="i" aria-hidden="true"><use href="#i-dash-solid"/></svg></button>
+          <button type="button" class="opt" data-opt="dash" data-val="dashed" aria-pressed="false" aria-label="Kesik çizgi" title="Kesik çizgi"><svg class="i" aria-hidden="true"><use href="#i-dash-dashed"/></svg></button>
+        </div>
+        <div class="dock-group" data-group="head" aria-label="Ok tipi">
+          <button type="button" class="opt" data-opt="head" data-val="end" aria-pressed="false" aria-label="Tek uçlu ok" title="Tek uçlu ok"><svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <button type="button" class="opt" data-opt="head" data-val="both" aria-pressed="false" aria-label="Çift uçlu ok" title="Çift uçlu ok"><svg class="i" aria-hidden="true"><use href="#i-head-both"/></svg></button>
+          <button type="button" class="opt" data-opt="head" data-val="curve" aria-pressed="false" aria-label="Eğri ok — ortadaki noktadan bük" title="Eğri ok — ortadaki noktadan bük"><svg class="i" aria-hidden="true"><use href="#i-head-curve"/></svg></button>
+        </div>
+        <div class="dock-group" data-group="tsize" aria-label="Yazı boyutu">
+          <button type="button" class="opt" data-opt="tsize" data-val="s" aria-pressed="false" aria-label="Küçük yazı" title="Küçük yazı"><span class="ta ta-s">A</span></button>
+          <button type="button" class="opt" data-opt="tsize" data-val="m" aria-pressed="false" aria-label="Orta yazı" title="Orta yazı"><span class="ta ta-m">A</span></button>
+          <button type="button" class="opt" data-opt="tsize" data-val="l" aria-pressed="false" aria-label="Büyük yazı" title="Büyük yazı"><span class="ta ta-l">A</span></button>
+          <button type="button" class="opt" data-opt="tsize" data-val="xl" aria-pressed="false" aria-label="Çok büyük yazı" title="Çok büyük yazı"><span class="ta ta-xl">A</span></button>
+        </div>
+        <div class="dock-group" data-group="tstyle" aria-label="Yazı stili">
+          <button type="button" class="opt" data-opt="tstyle" data-val="outline" aria-pressed="false" aria-label="Konturlu — her zeminde okunur" title="Konturlu — her zeminde okunur"><span class="ta ts-outline">Aa</span></button>
+          <button type="button" class="opt" data-opt="tstyle" data-val="label" aria-pressed="false" aria-label="Etiket — renkli zemin" title="Etiket — renkli zemin"><span class="ta ts-label">Aa</span></button>
+          <button type="button" class="opt" data-opt="tstyle" data-val="plain" aria-pressed="false" aria-label="Sade" title="Sade"><span class="ta ts-plain">Aa</span></button>
+        </div>
+        <div class="dock-group dock-hint" data-group="hint-redact">Sürükle: örter · kutuya tıkla: kaldırır</div>
+        <div class="dock-group dock-hint" data-group="hint-select">Bir şekle tıkla · Delete: sil · Ctrl+D: çoğalt · oklar: kaydır</div>
       </div>
 
       <div class="canvas-bg"><canvas id="annCanvas"></canvas></div>

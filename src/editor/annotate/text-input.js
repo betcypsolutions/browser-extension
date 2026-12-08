@@ -1,8 +1,10 @@
 // Metin aracı: tıklanan yerde açılan yazı kutusu.
 // Kutu: tıklanan yere üst-üste binen input koy; Enter/blur'da işle, Esc iptal.
-export function openTextInput(e, onText) {
+/** initial: düzenlenen metnin şimdiki hâli (boş bırakılırsa onText('') — çağıran siler). */
+export function openTextInput(e, onText, initial = '') {
   const inp = document.createElement('input');
   inp.type = 'text';
+  inp.value = initial;
   inp.placeholder = 'Metin yaz, Enter…';
   inp.style.cssText = 'position:fixed;z-index:90;font:600 16px system-ui;padding:4px 8px;border:1px solid #4de3ff;border-radius:8px;background:#10131c;color:#fff;caret-color:#4de3ff;min-width:160px;outline:none;box-shadow:0 4px 16px rgba(0,0,0,.5);';
   // Ekrandan taşmasın
@@ -14,7 +16,7 @@ export function openTextInput(e, onText) {
     if (done) return; done = true;
     const text = inp.value.trim();
     inp.remove();
-    if (text) onText(text);
+    if (text !== initial.trim() && (text || initial)) onText(text);
   };
   inp.addEventListener('keydown', (ev) => {
     ev.stopPropagation();   // global Esc/kısayollar input'a karışmasın
