@@ -76,7 +76,7 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki çubukta araçlar, he
 | Büyüteç (**Z**) | Altındaki görüntüyü daire içinde **2×, 3× ya da 4×** büyütür; taşıyınca yeni yeri büyütür |
 
 - **Renkler:** 8 hazır renk + **özel renk** (renk tekerleği).
-- **Saydamlık:** kalem, ok, çizgi, kutu, daire, metin ve numarada **%100 / %70 / %40**.
+- **Saydamlık:** kalem, ok, çizgi, kutu, daire, metin ve numarada **%100 / %70 / %40** Seçtiğin saydamlık o oturumda geçerlidir; editör her açılışta **%100** ile başlar (renk, kalınlık, yazı tipi gibi diğer ayarlar hatırlanır).
 - Yeni çizdiğin şekil **seçili gelir**: köşesinden hemen büyütebilir, rengini değiştirebilirsin.
 - **Fotoğrafı yakınlaştır:** **fare tekerleği** (imlecin olduğu yere), **Ctrl +** / **Ctrl −**, çubuktaki **− % +**; yüzdeye tıkla ya da **Ctrl+0**: sığdır. Tekerlek yakınlaştırdığı için **kaydırmak için Boşluk basılıyken sürükle** (ya da orta tuşla sürükle; Shift+tekerlek yana kaydırır). Çıktı görselin boyu değişmez.
 - **Shift** basılıyken: kutu **kare**, daire **tam daire**, ok/çizgi **45°'lik açılar**.

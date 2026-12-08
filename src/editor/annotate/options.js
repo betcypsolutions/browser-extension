@@ -92,11 +92,14 @@ export function initOptions(onPick, onPreview) {
 export async function loadPrefs() {
   try {
     const p = (await api.storage.local.get(LOCAL.annPrefs))[LOCAL.annPrefs] || {};
-    for (const n of NAMES) if (p[n] != null && typeof p[n] === typeof opts[n]) opts[n] = p[n];
+    // Saydamlık OTURUMLUK ayar: yazılmaz (savePrefs), eski sürümün yazdığı kayıt da okunmaz. Bir kez %40
+    // seçilince sonraki açılışlarda bütün çizimler soluk çıkıyor, "kalem tam renkli değil" sanılıyordu (8 Ara 2026).
+    for (const n of NAMES) if (n !== 'alpha' && p[n] != null && typeof p[n] === typeof opts[n]) opts[n] = p[n];
     return typeof p.tool === 'string' ? p.tool : null;
   } catch (_) { return null; /* okunamazsa varsayılanlar */ }
 }
 
 export function savePrefs(tool) {
-  api.storage.local.set({ [LOCAL.annPrefs]: { ...opts, tool } }).catch(() => { /* hatırlanmazsa varsayılan */ });
+  const { alpha, ...keep } = opts; // saydamlık oturumluk: yazılmaz (loadPrefs'e bak)
+  api.storage.local.set({ [LOCAL.annPrefs]: { ...keep, tool } }).catch(() => { /* hatırlanmazsa varsayılan */ });
 }
