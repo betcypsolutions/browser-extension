@@ -33,7 +33,7 @@ export const FONTS = {
   script: { family: "'Ulak Pacifico', cursive", w: 400, label: 'Süslü' },
   friendly: { family: "'Ulak Patrick', cursive", w: 400, label: 'Samimi' },
 };
-const textFont = (s) => {
+export const textFont = (s) => {
   const f = FONTS[s.tfont] || FONTS.sans;
   const w = f === FONTS.sans && s.tstyle === 'plain' ? 500 : f.w;
   const font = w + ' ' + s.size + 'px ' + f.family;

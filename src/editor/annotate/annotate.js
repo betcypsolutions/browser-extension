@@ -3,7 +3,7 @@
 // geri al/ileri al history.js'te.
 import { $, gotoStage } from '../ui.js';
 import {
-  KIND, drawShape, drawSpotlight, blurPx, hits, shapeAt, rectFrom, constrain, defaultControl, bounds, moveShape, handles, dragHandle,
+  KIND, drawShape, drawSpotlight, blurPx, textFont, isLight, hits, shapeAt, rectFrom, constrain, defaultControl, bounds, moveShape, handles, dragHandle,
 } from './shapes.js';
 import { createHistory } from './history.js';
 import { openTextInput } from './text-input.js';
@@ -17,6 +17,7 @@ let annBase = null;     // base Image
 let annShapes = [];     // çizilen şekiller
 let annCurrent = null;  // o an çizilen (henüz eklenmemiş) şekil
 let annTool = 'pen';
+let editing = null;      // yazısı o an kutuda düzenlenen metin şekli (tuvalde çizilmez)
 let annLineW = 4;       // görsel boyutuna göre temel kalınlık
 let selected = null;    // seçili şekil (annShapes içindeki nesnenin kendisi)
 let drag = null;        // { mode: 'move', last } | { mode: 'resize', id, orig }
@@ -178,7 +179,7 @@ function redrawAnn(withUi = true) {
   const src = all.some((s) => ['spot', 'zoom', 'blur'].includes(s.type)) ? redactedSource(all) : null;
   const spots = all.filter((s) => s.type === 'spot');
   drawSpotlight(annCtx, spots, src, spots[0]?.sstyle === 'blur' ? blurredSource(src) : null); // işaretlemeler kararmasın: önce
-  for (const s of all) drawShape(annCtx, s, src);
+  for (const s of all) if (s !== editing) drawShape(annCtx, s, src);
   if (withUi && selected) drawSelection(selected);
 }
 
@@ -322,7 +323,8 @@ function onPointerDown(e) {
 
   if (annTool === 'text') {
     e.preventDefault();
-    openTextInput(e, (text) => commitShape(newShape('text', { x: p.x, y: p.y, text })));
+    const s = newShape('text', { x: p.x, y: p.y, text: '' });
+    openTextInput(textLook(s), (text) => commitShape({ ...s, text }));
     return;
   }
   if (annTool === 'step') {
@@ -435,10 +437,24 @@ function onDoubleClick(e) {
   const s = shapeAt(annCtx, annShapes, annPos(e), px(4), (x) => x.type === 'text');
   if (!s) return;
   select(s);
-  openTextInput(e, (text) => {
+  editing = s; redrawAnn(); // düzenlenen yazı altta çift görünmesin
+  openTextInput(textLook(s), (text) => {
     if (text) s.text = text; else { annShapes = annShapes.filter((x) => x !== s); setSelected(null); }
     pushHistory(); syncOptions(); redrawAnn();
-  }, s.text);
+  }, s.text, () => { editing = null; redrawAnn(); });
+}
+
+/** Yazı kutusunun görünüşü: şeklin kendisi, ekran ölçeğinde (yakınlaştırma dahil), tuvaldeki yerinde. */
+function textLook(s) {
+  const r = annCanvas.getBoundingClientRect(), k = r.width / annCanvas.width;
+  const size = s.size * k;
+  const label = s.tstyle === 'label';
+  return {
+    left: r.left + s.x * k, top: r.top + s.y * k, lineHeight: Math.round(size * 1.15),
+    font: textFont({ ...s, size }),
+    color: label ? (isLight(s.color) ? '#111' : '#fff') : s.color,
+    bg: label ? s.color : null,
+  };
 }
 
 function selectTool(tool) {

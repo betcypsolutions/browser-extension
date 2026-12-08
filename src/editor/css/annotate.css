@@ -140,3 +140,12 @@
 }
 /* Tuval hiçbir pencerede yok olmasın. */
 #annStage .canvas-bg { min-height: 110px; }
+
+/* Yazı kutusu: çizilecek yazının kendisi gibi (yazı tipi/boy/renk annotate.js textLook'tan);
+   çerçeve yalnız ince kesik çizgi — kutu değil, "burada yazıyorsun" işareti. */
+.text-edit {
+  position: fixed; z-index: 90; margin: 0; padding: 0; border: 0; border-radius: 3px;
+  outline: 1.5px dashed var(--ice); outline-offset: 4px; caret-color: var(--ice);
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.35);
+}
+.text-edit::placeholder { color: inherit; opacity: 0.45; }

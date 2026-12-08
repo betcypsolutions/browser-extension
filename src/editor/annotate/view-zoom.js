@@ -15,6 +15,7 @@ const current = () => canvas.getBoundingClientRect().width / canvas.width || 1;
 /** z: yeni ölçek (null = sığdır). at: sabit kalacak ekran noktası {x,y} (yoksa görünümün ortası). */
 export function setZoom(z, at) {
   if (!canvas.width) return;
+  document.querySelector('.text-edit')?.blur(); // açık yazı kutusu ekranda sabit, görsel kayardı: önce işle
   const box = wrap.getBoundingClientRect();
   const r = canvas.getBoundingClientRect();
   const ax = at ? at.x : box.left + box.width / 2, ay = at ? at.y : box.top + box.height / 2;

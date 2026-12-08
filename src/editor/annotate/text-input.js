@@ -1,27 +1,41 @@
-// Metin aracı: tıklanan yerde açılan yazı kutusu.
-// Kutu: tıklanan yere üst-üste binen input koy; Enter/blur'da işle, Esc iptal.
-/** initial: düzenlenen metnin şimdiki hâli (boş bırakılırsa onText('') — çağıran siler). */
-export function openTextInput(e, onText, initial = '') {
+// Metin aracı: yazı, ÇİZİLECEĞİ yerde ve çizileceği görünüşte (yazı tipi, boy, renk) yazılır.
+// Kutu yazdıkça büyür; Enter/odak kaybı: işle · Esc: vazgeç.
+/**
+ * look: { left, top (ekran px, yazının sol üstü), font (CSS font, ekran ölçeğinde), lineHeight, color, bg }
+ * initial: düzenlenen metnin şimdiki hâli (boş bırakılırsa onText('') — çağıran siler).
+ * onClose: kutu kapanınca (işlense de vazgeçilse de) — çağıran gizlediği şekli geri gösterir.
+ */
+export function openTextInput(look, onText, initial = '', onClose = () => {}) {
   const inp = document.createElement('input');
   inp.type = 'text';
+  inp.className = 'text-edit';
   inp.value = initial;
-  inp.placeholder = 'Metin yaz, Enter…';
-  inp.style.cssText = 'position:fixed;z-index:90;font:600 16px system-ui;padding:4px 8px;border:1px solid #4de3ff;border-radius:8px;background:#10131c;color:#fff;caret-color:#4de3ff;min-width:160px;outline:none;box-shadow:0 4px 16px rgba(0,0,0,.5);';
-  // Ekrandan taşmasın
-  inp.style.left = Math.max(8, Math.min(e.clientX, window.innerWidth - 180)) + 'px';
-  inp.style.top = Math.max(8, Math.min(e.clientY, window.innerHeight - 44)) + 'px';
+  inp.placeholder = 'Yaz…';
+  inp.setAttribute('aria-label', 'Metin — Enter: ekle, Esc: vazgeç');
+  Object.assign(inp.style, { font: look.font, lineHeight: look.lineHeight + 'px', height: look.lineHeight + 'px', color: look.color, background: look.bg || 'transparent' });
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = look.font;
+  const fit = () => {
+    const w = Math.ceil(measure.measureText(inp.value || inp.placeholder).width) + 6;
+    inp.style.width = Math.min(w, innerWidth - 16) + 'px';
+    inp.style.left = Math.max(8, Math.min(look.left, innerWidth - w - 8)) + 'px';
+  };
+  inp.style.top = Math.max(8, Math.min(look.top, innerHeight - look.lineHeight - 8)) + 'px';
+  fit();
+  inp.addEventListener('input', fit);
   document.body.appendChild(inp);
   let done = false;
+  const close = () => { inp.remove(); onClose(); };
   const commit = () => {
     if (done) return; done = true;
     const text = inp.value.trim();
-    inp.remove();
+    close();
     if (text !== initial.trim() && (text || initial)) onText(text);
   };
   inp.addEventListener('keydown', (ev) => {
     ev.stopPropagation();   // global Esc/kısayollar input'a karışmasın
     if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
-    else if (ev.key === 'Escape') { ev.preventDefault(); done = true; inp.remove(); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); done = true; close(); }
   });
   // ÖNEMLİ: focus + blur dinleyicisini bir tick ertele. Aksi halde input'u
   // oluşturan tıklamanın hemen ardından gelen blur, input'u anında kapatıyordu
