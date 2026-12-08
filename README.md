@@ -15,7 +15,7 @@ Herhangi bir sekmede/sayfada **ikon** veya **klavye kısayolu** ile ekran görü
 
 **Güvenlik:** oturum yalnız güvenilen panel adreslerinden okunur ve görsel yalnız onlara teslim edilir (Ayarlar → Ek adresler ile genişletilir).
 
-**API adresi otomatik:** Options boşsa, hangi panelde girişliysen (lokal `4200` → `3010`, prod `chat.cyp.world` → `chat-api.cyp.world`) o ortam otomatik seçilir. Token o panelden okunur (origin bazlı → lokal/prod karışmaz). Özel kurulumda Options'tan elle adres verilebilir.
+**API adresi otomatik:** Options boşsa, hangi panelde girişliysen (lokal `4200` → `3010`, prod `chat-panel.cypplus.com` → `chat-panel-api.cypplus.com`) o ortam otomatik seçilir. Token o panelden okunur (origin bazlı → lokal/prod karışmaz). Özel kurulumda Options'tan elle adres verilebilir.
 
 ## Kurulum (geliştirici modu)
 

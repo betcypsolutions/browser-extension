@@ -6,7 +6,7 @@ import { writePendingInFrame } from '../../src/background/handoff.js';
 import { KEYS, PENDING_EVENT } from '../../src/shared/contract.js';
 import { jwt, fakePage } from '../helpers.js';
 
-const PANEL = 'https://chat.cyp.world';
+const PANEL = 'https://chat-panel.cypplus.com';
 const ALLOWED = [PANEL];
 const TOKEN = jwt(2000);
 const VAL = JSON.stringify({ dataUrl: 'data:image/png;base64,AAAA', channelId: 7 });

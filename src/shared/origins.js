@@ -8,9 +8,12 @@
 // Yeni white-label site: koda dokunmadan Ayarlar → "Ek panel adresleri".
 
 // origin → o panelin API'si.
+// Canlı (8 Ara 2026): panel ve gömülü mesajlaşma (messaging-loader iframe'i) aynı origin'de.
+// Eski chat.cyp.world kaldırıldı (404, kullanılmıyor): süresi dolup başkasına geçen bir alan
+// adına güvenmek, token'ı ve görseli ona teslim etmek olurdu. Kullanılmayan adres listede durmaz.
 export const KNOWN_PANELS = Object.freeze({
-  'https://chat.cyp.world': 'https://chat-api.cyp.world',
-  'https://bo.cyp.zone': 'https://chat-api.cyp.world',
+  'https://chat-panel.cypplus.com': 'https://chat-panel-api.cypplus.com',
+  'https://bo.cyp.zone': 'https://chat-panel-api.cypplus.com',
 });
 
 // Yalnız GELİŞTİRİCİ kurulumunda (paketlenmemiş yükleme) güvenilir. Yayın paketinde
@@ -19,7 +22,7 @@ export const DEV_PANELS = Object.freeze({
   'http://localhost:4200': 'http://localhost:3010',
 });
 
-export const DEFAULT_API_BASE = 'https://chat-api.cyp.world';
+export const DEFAULT_API_BASE = 'https://chat-panel-api.cypplus.com';
 
 /** "https://x.com/yol/" → "https://x.com"; geçersizse null. */
 export function normalizeOrigin(s) {

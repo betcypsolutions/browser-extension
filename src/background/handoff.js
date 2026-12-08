@@ -4,7 +4,7 @@
 // {dataUrl, fileName, channelId, caption, ts} olarak yazılır ve aynı adlı event atılır;
 // panel bunu okuyup sohbet kutusuna koyar, kullanıcı onaylayıp gönderir.
 //
-// KURAL: yeni chat.cyp.world sekmesi AÇILMAZ — gömülü (embed) kullanıcıyı panelin
+// KURAL: yeni panel sekmesi AÇILMAZ — gömülü (embed) kullanıcıyı panelin
 // login sayfasına atıyordu. Yalnız açık olan sekmeler kullanılır.
 import { api } from '../shared/browser.js';
 import { KEYS, PENDING_EVENT } from '../shared/contract.js';
