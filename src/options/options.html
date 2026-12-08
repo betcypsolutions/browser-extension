@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ayarlar — Ulak Ekran Görüntüsü</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f1115; color: #e8eaed; padding: 1.5rem; max-width: 560px; }
+    h1 { font-size: 1.1rem; }
+    h2 { font-size: 0.95rem; margin-top: 1.8rem; }
+    label { display: block; margin: 1rem 0 0.4rem; font-size: 0.9rem; }
+    input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 0.55rem 0.8rem; border-radius: 8px; border: 1.5px solid #2a2f3a; background: #1a1d24; color: #e8eaed; font: inherit; font-size: 0.9rem; }
+    textarea { min-height: 5.5rem; resize: vertical; font-family: ui-monospace, monospace; }
+    .row { display: flex; gap: 0.5rem; margin-top: 0.6rem; flex-wrap: wrap; }
+    button { padding: 0.5rem 1rem; border: 0; border-radius: 8px; cursor: pointer; font-weight: 700; }
+    .preset { background: #1a1d24; color: #e8eaed; border: 1px solid #2a2f3a; }
+    .save { background: #2563eb; color: #fff; margin-top: 1.4rem; }
+    .ok { color: #10b981; font-size: 0.85rem; margin-top: 0.6rem; min-height: 1rem; }
+    .ok.err { color: #ef4444; }
+    .hint { color: #9aa0aa; font-size: 0.78rem; margin-top: 0.3rem; line-height: 1.45; }
+    code { background: #1a1d24; padding: 0 0.25rem; border-radius: 4px; }
+    ul { margin: 0.4rem 0 0; padding-left: 1.2rem; color: #9aa0aa; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <h1>📨 Ulak Ekran Görüntüsü — Ayarlar</h1>
+
+  <label for="apiBase">API adresi</label>
+  <input id="apiBase" type="text" placeholder="Otomatik (boş bırak — girişli panele göre seçilir)" />
+  <div class="hint">
+    <b>Boş bırak = Otomatik</b> (önerilen): hangi panelde girişliysen o ortamın API'si kullanılır.
+    Yalnız özel kurulumda elle adres gir.
+  </div>
+  <div class="row">
+    <button class="preset" data-v="">Otomatik</button>
+    <button class="preset" data-v="https://chat-api.cyp.world">Production</button>
+    <button class="preset" data-v="http://localhost:3010">Lokal (3010)</button>
+  </div>
+
+  <h2>Güvenilen panel adresleri</h2>
+  <div class="hint">
+    Uzantı oturumu YALNIZ bu adreslerden okur ve görseli yalnız bunlara teslim eder —
+    başka bir sitenin ekran görüntülerini kendine çekmesini engeller. Hazır tanımlılar:
+    <ul id="known"></ul>
+  </div>
+  <label for="extra">Ek adresler (her satıra bir tane)</label>
+  <textarea id="extra" placeholder="https://destek.ornek.com"></textarea>
+  <div class="hint">Sohbet başka bir siteye gömülüyse ve oturum bulunamıyorsa, o sitenin adresini buraya ekle.</div>
+
+  <button class="save" id="save">Kaydet</button>
+  <div class="ok" id="ok"></div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

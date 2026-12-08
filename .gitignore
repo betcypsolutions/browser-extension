@@ -1,13 +1,9 @@
-# Üretilen/derlenen çıktılar
-# manifest.json: build.sh manifest.{chrome,firefox}.json'dan üretir
-manifest.json
+# Üretilen çıktılar (kaynak tek: src/ — manifest dahil İZLENİR)
 # web-ext sign çıktısı (imzalı .xpi) ve AMO upload izi
 web-ext-artifacts/
 .amo-upload-uuid
-# package.sh zip'leri
+# npm run build zip'leri
 dist/
-# dev.sh tarayıcıya özel symlink klasörleri (Load unpacked / Temporary Add-on)
-build/
 # Release'e yüklenecek xpi (GitHub Releases asset)
 publish/
 

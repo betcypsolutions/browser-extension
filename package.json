@@ -1,0 +1,16 @@
+{
+  "name": "ulak-ekran-goruntusu",
+  "private": true,
+  "type": "module",
+  "description": "Ulak Ekran Görüntüsü — tarayıcı uzantısı (Chrome/Edge/Firefox, tek kaynak: src/)",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "lint": "npx --yes web-ext lint --self-hosted --source-dir src",
+    "check": "npm test && npm run lint",
+    "start:firefox": "npx --yes web-ext run --source-dir src",
+    "start:chrome": "npx --yes web-ext run --source-dir src --target chromium",
+    "build": "npx --yes web-ext build --source-dir src --artifacts-dir dist --overwrite-dest",
+    "release": "node scripts/release.mjs",
+    "test:e2e": "node --test \"test/e2e/*.e2e.js\""
+  }
+}

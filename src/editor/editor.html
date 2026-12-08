@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ulak — Ekran Görüntüsü</title>
+  <link rel="stylesheet" href="editor.css" />
+</head>
+<body>
+  <header>
+    <h1><span class="badge">📨</span> Ulak <span class="h1-sep">·</span> Ekran Görüntüsü</h1>
+    <span class="sub" id="sourceTitle"></span>
+  </header>
+
+  <main>
+    <!-- 1. Kırpma (yalnız bölge seçilemeyen sayfalarda fallback) -->
+    <section class="stage active" id="cropStage">
+      <div class="canvas-bg">
+        <div class="crop-wrap" id="cropWrap">
+          <img id="shot" alt="ekran görüntüsü" />
+          <div class="dim" id="dim"></div>
+          <div class="selection" id="selection"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. İşaretle / bulanıklaştır -->
+    <section class="stage" id="annStage">
+      <div class="ann-toolbar">
+        <div class="grp">
+          <button type="button" class="tool active" data-tool="pen" title="Kalem (P)">✏️</button>
+          <button type="button" class="tool" data-tool="highlight" title="Fosforlu kalem (H)">🖍️</button>
+          <button type="button" class="tool" data-tool="arrow" title="Ok (A)">↗</button>
+          <button type="button" class="tool" data-tool="rect" title="Dikdörtgen (R)">▭</button>
+          <button type="button" class="tool" data-tool="ellipse" title="Daire / elips (O)">◯</button>
+          <button type="button" class="tool" data-tool="text" title="Metin (T)">T</button>
+          <button type="button" class="tool" data-tool="step" title="Numaralı adım (1·2·3) (N)">①</button>
+          <button type="button" class="tool" data-tool="blur" title="Bulanıklaştır — hassas veriyi gizle (B)">🌫️</button>
+        </div>
+        <div class="grp">
+          <button type="button" class="sw active" data-color="#ef4444" style="background:#ef4444"></button>
+          <button type="button" class="sw" data-color="#f59e0b" style="background:#f59e0b"></button>
+          <button type="button" class="sw" data-color="#22c55e" style="background:#22c55e"></button>
+          <button type="button" class="sw" data-color="#3b82f6" style="background:#3b82f6"></button>
+          <button type="button" class="sw" data-color="#111111" style="background:#111111"></button>
+          <button type="button" class="sw" data-color="#ffffff" style="background:#ffffff"></button>
+        </div>
+        <div class="grp">
+          <button type="button" class="w" data-w="1" title="İnce"><span class="dot"></span></button>
+          <button type="button" class="w active" data-w="2" title="Orta"><span class="dot"></span></button>
+          <button type="button" class="w" data-w="3.5" title="Kalın"><span class="dot"></span></button>
+        </div>
+        <span class="sep"></span>
+        <button type="button" class="icon-btn" id="annFullBtn" title="Tam ekran önizle (F)">⛶</button>
+        <button type="button" class="icon-btn" id="undoBtn" title="Geri al (Ctrl+Z)">↶</button>
+        <button type="button" class="icon-btn" id="redoBtn" title="İleri al (Ctrl+Shift+Z · Ctrl+Y)">↷</button>
+      </div>
+      <div class="canvas-bg"><canvas id="annCanvas"></canvas></div>
+    </section>
+
+    <!-- 3. Sohbet seç -->
+    <section class="stage" id="pickStage">
+      <div class="picker">
+        <div class="preview">
+          <img id="previewImg" alt="kırpılmış" title="Büyütmek için tıkla" />
+          <div class="meta" id="previewMeta"></div>
+          <div class="prev-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="fullBtn" title="Tam ekran önizle (F)">⛶ Tam ekran</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="copyBtn" title="Panoya kopyala (Ctrl+C)">⧉ Kopyala</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="dlBtn" title="Bilgisayara indir (Ctrl+S)">⭳ İndir</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <input class="text" id="caption" type="text" placeholder="İsteğe bağlı not ekle (görselle birlikte gider)…" autocomplete="off" maxlength="2000" />
+        </div>
+
+        <label class="diag-row">
+          <input type="checkbox" id="diagToggle" />
+          <span class="switch"></span>
+          <span>Tanı bilgisi ekle <span class="chip" id="diagInfo"></span></span>
+        </label>
+
+        <div class="pick-tools">
+          <div class="seg" id="modeSeg" role="group" aria-label="Gönderim modu">
+            <button type="button" data-mode="confirm" class="active" title="Görsel sohbet kutusuna düşer, göndermeden önce sen onaylarsın">✏️ Sohbette onayla</button>
+            <button type="button" data-mode="direct" title="Seçince anında gönderilir">⚡ Direkt gönder</button>
+          </div>
+          <button type="button" class="multi-toggle" id="multiToggle" title="Birden fazla sohbete gönder">⊕ Çoklu seç</button>
+        </div>
+
+        <div class="field search">
+          <input class="text" id="search" type="text" placeholder="Sohbet ara…" autocomplete="off" />
+        </div>
+
+        <div class="chat-list" id="chatList"><div class="empty">Yükleniyor…</div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="cropFooter">
+    <span class="hint">Göndermek istediğin alanı sürükleyerek seç. Seçmezsen tüm görüntü gönderilir.</span>
+    <button class="btn btn-ghost" id="cancelBtn">İptal</button>
+    <button class="btn btn-primary" id="cropBtn" title="Enter">Kırp ve devam →</button>
+  </footer>
+  <footer id="annFooter" style="display:none">
+    <span class="hint" id="annHint">İşaretle, gizle — sonra indir, kopyala ya da sohbete gönder.</span>
+    <button class="btn btn-ghost" id="annCancelBtn">İptal</button>
+    <button class="btn btn-ghost" id="annCopyBtn" title="Panoya kopyala (Ctrl+C)">⧉ Kopyala</button>
+    <button class="btn btn-ghost" id="annDlBtn" title="Bilgisayara indir (Ctrl+S)">⭳ İndir</button>
+    <button class="btn btn-primary" id="annNextBtn" title="Enter">Sohbete gönder →</button>
+  </footer>
+  <footer id="pickFooter" style="display:none">
+    <span class="hint" id="pickHint">Bir sohbete tıkla → kutuya düşsün, sohbette onayla.</span>
+    <button class="btn btn-ghost" id="backBtn">← Geri</button>
+    <button class="btn btn-primary" id="sendSelBtn" style="display:none">Seçilenlere gönder</button>
+  </footer>
+
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" alt="tam ekran önizleme" />
+    <button type="button" class="lightbox-close" id="lightboxClose" title="Kapat (Esc)">✕</button>
+    <div class="lightbox-hint">Görsele tıkla: gerçek boyut ↔ sığdır · Esc: kapat</div>
+  </div>
+
+  <div class="overlay" id="overlay"><div class="toast" id="toast"></div></div>
+
+  <!-- Oturum / izin mesajları (ui.js fromTemplate) -->
+  <template id="tplPermOverlay"><b>Erişim izni gerekiyor</b><br>Uzantının gömülü sohbet penceresinden oturumu okuyabilmesi için <b>tüm sitelere erişim</b> izni gerekir (Firefox bunu kurulumda otomatik vermez).<div class="act"><button class="btn" id="grantBtn">İzin Ver</button></div></template>
+  <template id="tplLoginOverlay">Oturum bulunamadı. Chat uygulamasında (panel veya gömülü embed) giriş yaptığından emin ol, sonra tekrar dene.<br><small>Görseli yine de <b>İndir</b> ya da <b>Kopyala</b> ile alabilirsin.</small></template>
+  <template id="tplPermInline"><div class="empty"><b>Erişim izni gerekiyor</b><br>Sohbete gönderebilmek için uzantıya <b>tüm sitelere erişim</b> izni ver.<div class="act"><button class="btn" id="grantBtnInline">İzin Ver</button></div><small>İzin vermeden de görseli <b>İndir</b> ya da <b>Kopyala</b> ile alabilirsin.</small></div></template>
+  <template id="tplLoginInline"><div class="empty"><b>Oturum bulunamadı</b><br>Sohbete göndermek için chat uygulamasında giriş yap, sonra <button class="btn btn-ghost btn-sm" id="retryChannels">Yenile</button><br><small>Giriş yapmadan da görseli <b>⭳ İndir</b> ya da <b>⧉ Kopyala</b> ile alabilirsin.</small></div></template>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
