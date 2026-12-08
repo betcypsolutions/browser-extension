@@ -97,7 +97,7 @@ function syncOptions() {
 function handleAt(p) {
   if (!selected) return null;
   const r = px(7);
-  return handles(selected, annCtx).find((h) => Math.abs(p.x - h.x) <= r && Math.abs(p.y - h.y) <= r) || null;
+  return handleSpots(selected).find((h) => Math.abs(p.x - h.x) <= r && Math.abs(p.y - h.y) <= r) || null;
 }
 
 function deleteSelected() {
@@ -199,18 +199,32 @@ function redactedSource(all) {
   return srcCanvas;
 }
 
+/** Çerçeve şeklin çizgisinin hemen DIŞINDA: ince şeklin rengini örtmesin (seçiliyken renk değişince görünsün). */
+const frameGap = (s) => (KIND[s.type] === 'box' ? (s.lw || 0) / 2 : 0) + px(2);
+
+/** Tutamaçların EKRANDAKİ yeri (çizim + yakalama aynı yeri kullanır): köşeler çerçeveye oturur. */
+function handleSpots(s) {
+  const e = frameGap(s);
+  const D = { nw: [-1, -1], ne: [1, -1], sw: [-1, 1], se: [1, 1] };
+  return handles(s, annCtx).map((h) => (D[h.id] ? { ...h, x: h.x + D[h.id][0] * e, y: h.y + D[h.id][1] * e } : h));
+}
+
 /** Seçim çerçevesi + tutamaçlar. Ekranda sabit boyutta görünsün diye px() ile ölçeklenir. */
 function drawSelection(s) {
-  const b = bounds(annCtx, s);
-  const pad = px(5);
+  // Çerçeve DÜZ ve ince, şeklin çizgisinin hemen DIŞINDA (frameGap); tutamaçlar onun köşelerinde.
+  // Eskiden 5 px dışarıda ve kesikti: kesik çizgili kutuyla iki kesik çizgi üst üste biniyor,
+  // tutamaçlar çerçeveye oturmuyordu (kullanıcı ekran görüntüsü, 8 Ara 2026). Tam sınıra koymak da
+  // denendi: ince kutunun rengini örtüyordu (seçiliyken renk değişimi görünmüyordu, e2e yakaladı).
+  // Ok/çizgide çerçeve yok: uç tutamaçları yeter.
   annCtx.save();
   annCtx.strokeStyle = '#4de3ff';
   annCtx.lineWidth = px(1.5);
-  annCtx.setLineDash([px(5), px(4)]);
-  annCtx.strokeRect(b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2);
-  annCtx.setLineDash([]);
+  if (KIND[s.type] !== 'line') {
+    const b = bounds(annCtx, s), e = frameGap(s);
+    annCtx.strokeRect(b.x - e, b.y - e, b.w + e * 2, b.h + e * 2);
+  }
   const r = px(5);
-  for (const h of handles(s, annCtx)) {
+  for (const h of handleSpots(s)) {
     annCtx.beginPath();
     if (h.id === 'c') annCtx.arc(h.x, h.y, r, 0, Math.PI * 2);
     else annCtx.rect(h.x - r, h.y - r, r * 2, r * 2);
@@ -266,7 +280,9 @@ function onPointerDown(e) {
     const h = handleAt(p);
     if (h) {
       e.preventDefault();
-      drag = { mode: 'resize', id: h.id, orig: structuredClone(selected), moved: false };
+      // Tutulan nokta ile gerçek köşe arasındaki fark korunur: köşe imlece SIÇRAMAZ.
+      const real = handles(selected, annCtx).find((x) => x.id === h.id);
+      drag = { mode: 'resize', id: h.id, off: { x: p.x - real.x, y: p.y - real.y }, orig: structuredClone(selected), moved: false };
       annCanvas.setPointerCapture(e.pointerId);
       return;
     }
@@ -308,7 +324,7 @@ function onPointerMove(e) {
   if (drag && !selected) drag = null; // emniyet: sahipsiz sürükleme
   if (drag) {
     if (drag.mode === 'move') { moveShape(selected, p.x - drag.last.x, p.y - drag.last.y); drag.last = p; }
-    else dragHandle(selected, drag.id, p, drag.orig, e.shiftKey, annCtx);
+    else dragHandle(selected, drag.id, { x: p.x - drag.off.x, y: p.y - drag.off.y }, drag.orig, e.shiftKey, annCtx);
     drag.moved = true;
     redrawAnn();
     return;
