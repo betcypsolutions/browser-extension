@@ -42,7 +42,7 @@ export function restoreWindow(b) {
 
 // Küçük boyut: ekranın ortasında, ekrandan büyük olmayan.
 const NORMAL = { w: 1100, h: 780 };
-let size = 'max';
+let size = 'normal';
 
 function centeredNormal() {
   const w = Math.min(NORMAL.w, screen.availWidth), h = Math.min(NORMAL.h, screen.availHeight);
@@ -68,11 +68,14 @@ async function applySize(next, btn) {
   }
 }
 
-/** Son seçilen boyutla aç (varsayılan: ekrana yay) ve düğmeyi bağla. */
+/**
+ * Son seçilen boyutla aç ve düğmeyi bağla. Varsayılan NORMAL pencere: kendiliğinden ekranı
+ * kaplaması istenmedi (kullanıcı, 8 Ara 2026) — büyütmek kullanıcının seçimi (M / düğme).
+ */
 export async function initWindowSize(btn) {
   const saved = (await api.storage.local.get(LOCAL.editorSize))[LOCAL.editorSize];
   btn.onclick = () => toggleWindowSize(btn);
-  await applySize(saved === 'normal' ? 'normal' : 'max', btn);
+  await applySize(saved === 'max' ? 'max' : 'normal', btn);
 }
 
 export function toggleWindowSize(btn) {

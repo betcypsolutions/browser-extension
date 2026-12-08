@@ -120,7 +120,7 @@ iki manifest elle eşitleniyordu. Klasör = paket olunca liste ayrışamaz.
    **Kalite:** görüntü her aşamada KAYIPSIZ PNG. Arka plandan editöre IndexedDB ile taşınır
    (`storage.session`'ın 10 MB kotası tam sayfayı JPEG'e zorluyordu). Kırpma tam piksele
    oturtulur (`crop-math.js`) → bire bir kopya, yeniden örnekleme bulanıklığı yok.
-3. Editör penceresi (`editor/editor.html`; ekrana yayılır, Küçült/Büyüt düğmesi — `editor/window-fit.js`): **işaretleme** (kalem/fosforlu/ok/dikdörtgen/daire/**metin
+3. Editör penceresi (`editor/editor.html`; normal boyutta açılır; ekrana yaymak kullanıcının seçimi: başlıktaki düğme ya da M, son seçim hatırlanır — `editor/window-fit.js`): **işaretleme** (kalem/fosforlu/ok/dikdörtgen/daire/**metin
    "T"**/numaralı adım/**blur**) + renk + kalınlık + undo/redo. **Tam ekran** (gerçek tam ekran — Fullscreen API; görsele tıkla = 1:1 boyut) / **Kopyala** / **İndir**.
    Kısayollar: Ctrl+Z / Ctrl+Shift+Z · araç harfleri (P H A R O T N B) · F tam ekran ·
    Ctrl+C kopyala · Ctrl+S indir · Enter devam.
