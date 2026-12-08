@@ -1,0 +1,58 @@
+/* ---- İşaretle: üstte yüzen araç çubuğu ---- */
+.dock {
+  align-self: center; margin: 0.8rem 0.75rem 0; z-index: 5; max-width: calc(100% - 1.5rem);
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 0.35rem; padding: 0.3rem;
+  background: rgba(22, 26, 38, 0.92); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--lift);
+}
+#annStage .canvas-bg { padding-top: 1rem; }
+.dock-group { display: flex; align-items: center; gap: 2px; }
+.dock-sep { width: 1px; height: 22px; background: var(--border); margin: 0 0.25rem; }
+.tool, .tool-btn {
+  position: relative; width: 36px; height: 36px; border-radius: 9px; border: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--muted); cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.tool:hover, .tool-btn:hover { background: var(--card-2); color: var(--text); }
+.tool.active { background: var(--ice-soft); color: var(--ice); box-shadow: inset 0 0 0 1px var(--ice-ring); }
+
+/* İpucu: ad + kısayol, düğmenin altında; gecikmeli, dikkat dağıtmaz. */
+.tip {
+  position: absolute; top: calc(100% + 10px); left: 50%; translate: -50% -3px; z-index: 20;
+  display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 220px;
+  padding: 0.38rem 0.5rem 0.38rem 0.6rem; border-radius: 8px; background: #050710; border: 1px solid var(--border);
+  color: var(--text); font-size: 0.76rem; font-weight: 500; white-space: nowrap;
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.7);
+  opacity: 0; pointer-events: none; transition: opacity 0.12s, translate 0.18s var(--ease);
+}
+.tip kbd { color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 2px 5px; }
+.tip small { flex-basis: 100%; text-align: center; color: var(--muted); font-size: 0.7rem; }
+:is(.tool, .tool-btn):is(:hover, :focus-visible) .tip { opacity: 1; translate: -50% 0; transition-delay: 0.35s; }
+
+.sw {
+  width: 20px; height: 20px; margin: 0 2px; border-radius: 50%; padding: 0; cursor: pointer; flex-shrink: 0;
+  background: var(--c); border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); transition: transform 0.15s var(--ease);
+}
+.sw:hover { transform: scale(1.15); }
+.sw.active { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ice); }
+.w { width: 30px; height: 30px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background 0.15s, color 0.15s; }
+.w:hover { background: var(--card-2); color: var(--text); }
+.w.active { background: var(--ice-soft); color: var(--ice); }
+.w .dot { background: currentColor; border-radius: 50%; display: block; }
+.w[data-w="1"] .dot { width: 4px; height: 4px; }
+.w[data-w="2"] .dot { width: 7px; height: 7px; }
+.w[data-w="3.5"] .dot { width: 11px; height: 11px; }
+/* Gizle'de renk/kalınlık anlamsız: yerine nasıl kullanılır. */
+.opt-redact { display: none; font-size: 0.76rem; color: var(--muted); padding: 0 0.6rem; white-space: nowrap; }
+body[data-tool="redact"] .opt-color, body[data-tool="redact"] .opt-width { display: none; }
+body[data-tool="redact"] .opt-redact { display: flex; }
+
+/* Otomatik gizleme bilgisi: görselin sol altında yüzen şerit */
+.mask-float { position: absolute; left: 1rem; bottom: 1rem; z-index: 5; max-width: min(560px, calc(100% - 2rem)); }
+.mask-float[hidden], .mask-info[hidden] { display: none; }
+.mask-info {
+  display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.45rem 0.45rem 0.7rem;
+  font-size: 0.8rem; line-height: 1.4; color: #c9f5e4;
+  background: rgba(16, 40, 34, 0.94); border: 1px solid rgba(52, 211, 153, 0.35); border-radius: 12px; box-shadow: var(--lift);
+}
+.mask-info .i { color: var(--ok); }
+.mask-info span { flex: 1; }

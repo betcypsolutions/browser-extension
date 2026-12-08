@@ -58,8 +58,14 @@ src/                      ← tarayıcıya doğrudan yüklenir, imzalanır, zip'
     token-relay.js        panel frame'inden token'ı arka plana iletir
     collector.js          MAIN dünya: console/hata/ağ tamponu ("Tanı bilgisi")
   editor/                 yakala sonrası kendi penceresinde açılan editör
-    editor.html/.css · main.js · crop.js · crop-math.js · annotate.js
-    picker.js · lightbox.js · output.js · diag.js · ui.js · state.js
+    editor.html · main.js (giriş, kısayollar) · ui.js · state.js
+    crop.js · crop-math.js · lightbox.js · output.js · diag.js · window-fit.js
+    css/                  base · header · stage · annotate · picker · overlay (ekran ekran)
+    annotate/             işaretleme: annotate.js (araç + fare) · shapes.js (her şeklin
+                          çizimi + yakalanması — yeni şekil tipi buraya) · history.js
+                          (geri/ileri al) · text-input.js
+    picker/               sohbete gönder: picker.js (ekran) · channels.js (sohbet verisi)
+                          · send.js (gönderim)
   options/                ayarlar (API adresi + ek güvenilen panel adresleri)
   icons/
 test/                     node --test (bağımlılık yok) — sözleşme, manifest, oturum, kırpma kilitleri

@@ -1,39 +1,18 @@
-// Sohbet seçimi + gönderim. API çağrıları BACKGROUND üzerinden yapılır
-// (Firefox'ta uzantı sayfasından fetch CORS'a takılıyor; background host_permissions
-// ile bypass eder).
-import { api } from '../shared/browser.js';
-import { MSG, LOCAL, ERR_AUTH } from '../shared/contract.js';
-import {
-  $, gotoStage, showToast, spinnerText, showLoginError, showLoginInline, CLOSE_NONE, CLOSE_DISMISS, closeEditor, icon,
-} from './ui.js';
-import { shot } from './state.js';
-import { openLightbox } from './lightbox.js';
-import { buildDiag } from './diag.js';
-import { imageFileName } from './output.js';
+// Sohbet seçme ekranı: önizleme, mod (onayla / direkt), çoklu seçim, liste.
+// Veri channels.js'te, gönderim send.js'te.
+import { api } from '../../shared/browser.js';
+import { LOCAL, ERR_AUTH } from '../../shared/contract.js';
+import { $, gotoStage, showLoginInline, icon } from '../ui.js';
+import { shot } from '../state.js';
+import { openLightbox } from '../lightbox.js';
+import { channelView, allChannels, recentList, fetchChannels } from './channels.js';
+import { sendTo, handoffToComposer, setPageContext } from './send.js';
 
-let meUser = null;
-let channels = [];
-let recents = [];             // [{id, name}] — son gönderilen sohbetler (storage.local)
-let pageContext = null;       // {url, title, ua, debug:[...]} — yakalama anındaki sayfa bağlamı
+export { prefetchChannels } from './channels.js';
+
 const selectedIds = new Set(); // çoklu gönderim için işaretli kanal id'leri
 let multiMode = false;        // çoklu seçim modu açık mı
 let sendMode = 'confirm';     // 'confirm' = sohbette onayla · 'direct' = anında gönder
-
-function channelView(c) {
-  const meId = meUser && meUser.id;
-  if (c.type === 'DM') {
-    const peer = (c.members || []).map((m) => m.user).find((u) => u && u.id !== meId);
-    const name = peer ? ([peer.name, peer.surname].filter(Boolean).join(' ') || peer.email) : 'Direkt mesaj';
-    return { name, sub: 'Direkt mesaj', initial: (name[0] || '?').toUpperCase() };
-  }
-  const name = c.name || ('Kanal #' + c.id);
-  return { name, sub: c.type === 'ANNOUNCEMENT' ? 'Duyuru kanalı' : 'Kanal', initial: (name[0] || '#').toUpperCase() };
-}
-
-function nameOfId(id) {
-  const c = channels.find((x) => x.id === id);
-  return c ? channelView(c).name : ('#' + id);
-}
 
 /** Listede tek satırlık bilgi/hata. Metin dışarıdan gelebilir → textContent. */
 function setEmpty(text) {
@@ -145,10 +124,10 @@ function renderChannels(filter) {
   const list = $('chatList');
   const q = (filter || '').toLowerCase().trim();
   list.replaceChildren();
-  const all = channels.map((c) => ({ c, v: channelView(c) }));
+  const all = allChannels().map((c) => ({ c, v: channelView(c) }));
 
   if (!q) {
-    const recentRows = recents
+    const recentRows = recentList()
       .map((r) => all.find((x) => x.c.id === r.id))
       .filter(Boolean);
     const recentIds = new Set(recentRows.map((x) => x.c.id));
@@ -167,87 +146,17 @@ function renderChannels(filter) {
   rows.forEach(({ c, v }) => list.appendChild(makeChatBtn(c, v)));
 }
 
-async function loadRecents() {
-  try { recents = (await api.storage.local.get(LOCAL.recentChats))[LOCAL.recentChats] || []; }
-  catch (_) { recents = []; }
-}
-
-async function pushRecent(id, name) {
-  recents = [{ id, name }, ...recents.filter((r) => r.id !== id)].slice(0, 5);
-  try { await api.storage.local.set({ [LOCAL.recentChats]: recents }); } catch (_) { /* yut */ }
-}
-
-// Kanal listesi editör AÇILIR AÇILMAZ istenir: hem sohbet ekranı beklemeden dolar, hem
-// işaretleme ekranı oturum olup olmadığını bilir (yoksa ana eylem "İndir" olur).
-let channelsReq = null;
-export function prefetchChannels() {
-  channelsReq = api.runtime.sendMessage({ type: MSG.LIST_CHANNELS });
-  return channelsReq;
-}
-
 async function loadChannels() {
   setEmpty('Yükleniyor…');
-  await loadRecents();
-  const req = channelsReq || api.runtime.sendMessage({ type: MSG.LIST_CHANNELS });
-  channelsReq = null; // "Yenile" her zaman taze ister
-  const resp = await req;
+  const resp = await fetchChannels();
   if (!resp || resp.error) {
     if (resp && resp.error === ERR_AUTH) { showLoginInline($('chatList'), resp.needsPermission, loadChannels); return; }
     setEmpty((resp && resp.error) || 'Kanallar yüklenemedi');
     return;
   }
-  meUser = resp.user || meUser;
-  channels = resp.data || [];
   selectedIds.clear();
   renderChannels('');
   applyModeUI();
-}
-
-function buildContent() {
-  const note = ($('caption').value || '').trim();
-  if ($('diagToggle').checked) {
-    const diag = buildDiag(pageContext);
-    if (diag) return (note ? note + '\n\n' : '') + diag;
-  }
-  return note;
-}
-
-async function sendTo(ids) {
-  const list = Array.from(new Set(ids));
-  if (!list.length) return;
-  const content = buildContent();
-  const fileName = imageFileName();
-  const label = list.length === 1 ? '"' + nameOfId(list[0]) + '"' : (list.length + ' sohbet');
-  showToast('', spinnerText(label + ' gönderiliyor…'), CLOSE_NONE);
-
-  const resp = await api.runtime.sendMessage({ type: MSG.SEND_SHOT, channelIds: list, content, dataUrl: shot.dataUrl, fileName });
-
-  if (resp && resp.error === ERR_AUTH) { showLoginError(resp.needsPermission, () => sendTo(ids)); return; }
-  if (resp && resp.ok) {
-    for (const id of list) await pushRecent(id, nameOfId(id));
-    // Gönderim sonrası panel sekmesinde sohbet otomatik açılır (background).
-    showToast('ok', '✓ Gönderildi — ' + label, CLOSE_NONE);
-    setTimeout(() => closeEditor(), 900);
-  } else {
-    const sent = (resp && resp.sent) || 0;
-    showToast('err', '✕ ' + sent + '/' + list.length + ' gönderildi' + (resp && resp.error ? ' · ' + resp.error : ''), CLOSE_DISMISS);
-  }
-}
-
-// "Sohbette onayla": görseli göndermeden panel composer'ına aktar (background yapar).
-async function handoffToComposer(id) {
-  const content = buildContent();
-  const fileName = imageFileName();
-  showToast('', spinnerText('"' + nameOfId(id) + '" sohbetine aktarılıyor…'), CLOSE_NONE);
-  const resp = await api.runtime.sendMessage({ type: MSG.STAGE_SHOT, channelId: id, content, dataUrl: shot.dataUrl, fileName });
-  if (resp && resp.error === ERR_AUTH) { showLoginError(resp.needsPermission, () => handoffToComposer(id)); return; }
-  if (resp && resp.ok) {
-    await pushRecent(id, nameOfId(id));
-    showToast('ok', '✓ Sohbete aktarıldı — panelde onaylayıp gönder', CLOSE_NONE);
-    setTimeout(() => closeEditor(), 1100);
-  } else {
-    showToast('err', '✕ Aktarılamadı' + (resp && resp.error ? ' · ' + resp.error : ''), CLOSE_DISMISS);
-  }
 }
 
 export function showPreviewAndPick() {
@@ -260,11 +169,11 @@ export function showPreviewAndPick() {
 
 /** Seçici kontrollerini bağla; hatırlanan gönderim modunu yükle. */
 export async function initPicker(context) {
-  pageContext = context || null;
-  const evCount = pageContext && pageContext.debug ? pageContext.debug.length : 0;
-  $('diagInfo').textContent = pageContext ? evCount + ' olay' : 'yok';
+  setPageContext(context);
+  const evCount = context && context.debug ? context.debug.length : 0;
+  $('diagInfo').textContent = context ? evCount + ' olay' : 'yok';
   $('diagToggle').checked = false; // varsayılan KAPALI
-  if (!pageContext) $('diagToggle').disabled = true;
+  if (!context) $('diagToggle').disabled = true;
 
   $('search').addEventListener('input', (e) => renderChannels(e.target.value));
   document.querySelectorAll('#modeSeg button').forEach((b) => { b.onclick = () => setSendMode(b.dataset.mode); });

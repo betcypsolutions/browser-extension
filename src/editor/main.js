@@ -9,8 +9,8 @@ import {
 import { shot } from './state.js';
 import { initCrop, cropRegion, cropManual, cropNone } from './crop.js';
 import { maskRects } from './crop-math.js';
-import { initAnnotate, openAnnotate, annotatedDataUrl, handleAnnotateKey, onShapesChange, clearAutoMasks } from './annotate.js';
-import { initPicker, showPreviewAndPick, prefetchChannels } from './picker.js';
+import { initAnnotate, openAnnotate, annotatedDataUrl, handleAnnotateKey, onShapesChange, clearAutoMasks } from './annotate/annotate.js';
+import { initPicker, showPreviewAndPick, prefetchChannels } from './picker/picker.js';
 import { copyImage, downloadImage, setSourceTitle } from './output.js';
 import { ERR_AUTH } from '../shared/contract.js';
 import { initLightbox, openLightbox, isLightboxOpen } from './lightbox.js';
