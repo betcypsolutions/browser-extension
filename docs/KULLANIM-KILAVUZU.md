@@ -76,7 +76,7 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki çubukta araçlar, he
 
 - **Renkler:** 8 hazır renk + **özel renk** (renk tekerleği).
 - Yeni çizdiğin şekil **seçili gelir**: köşesinden hemen büyütebilir, rengini değiştirebilirsin.
-- **Fotoğrafı yakınlaştır:** **Ctrl+tekerlek** (imlecin olduğu yere), **Ctrl +** / **Ctrl −**, çubuktaki **− % +**; yüzdeye tıkla ya da **Ctrl+0**: sığdır. Yakındayken **Boşluk + sürükle** ile kaydır. Çıktı görselin boyu değişmez.
+- **Fotoğrafı yakınlaştır:** **fare tekerleği** (imlecin olduğu yere), **Ctrl +** / **Ctrl −**, çubuktaki **− % +**; yüzdeye tıkla ya da **Ctrl+0**: sığdır. Tekerlek yakınlaştırdığı için **kaydırmak için Boşluk basılıyken sürükle** (ya da orta tuşla sürükle; Shift+tekerlek yana kaydırır). Çıktı görselin boyu değişmez.
 - **Shift** basılıyken: kutu **kare**, daire **tam daire**, ok/çizgi **45°'lik açılar**.
 - Seçtiğin araç ve ayarlar **hatırlanır**: bir sonraki ekran görüntüsünde hazır gelir.
 - **Geri al** (Ctrl+Z) / **İleri al** (Ctrl+Shift+Z) her işlemi geri alır: çizme, taşıma, silme, renk değiştirme.

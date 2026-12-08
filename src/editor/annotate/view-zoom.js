@@ -1,7 +1,7 @@
 // Fotoğrafı YAKINLAŞTIRMA (görünüm): yalnız ekrandaki boyu değiştirir; görsel, şekiller ve
 // çıktı aynı kalır. Fare koordinatları annPos/px'te getBoundingClientRect'ten hesaplandığı
 // için çizim her yakınlıkta doğru yere düşer.
-//   Ctrl+tekerlek: imlecin altındaki noktaya yakınlaş · Ctrl + / Ctrl − · Ctrl+0: sığdır
+//   Tekerlek: imlecin altındaki noktaya yakınlaş · Ctrl + / Ctrl − · Ctrl+0: sığdır
 //   Boşluk basılıyken sürükle: kaydır
 import { $, overlayOpen } from '../ui.js';
 import { isLightboxOpen } from '../lightbox.js';
@@ -48,10 +48,14 @@ export function zoomKey(e) {
 
 export function initViewZoom() {
   canvas = $('annCanvas'); wrap = canvas.parentElement; label = $('zoomLabel');
+  // Tekerlek = yakınlaştırma (kullanıcı isteği, 8 Ara 2026), imlecin altındaki nokta sabit.
+  // Shift+tekerlek = tarayıcının kendi kaydırması (yatay). Kaydırmanın asıl yolu Boşluk/orta tuş + sürükle.
+  // Adım deltaY ile orantılı: fare çentiği ~%14, dokunmatik yüzeyin küçük adımları yumuşak.
   wrap.addEventListener('wheel', (e) => {
-    if (!(e.ctrlKey || e.metaKey)) return; // düz tekerlek: kaydırma
+    if (e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return; // yatay (iki parmak) kaydırma tarayıcıda kalsın
     e.preventDefault();
-    zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1, { x: e.clientX, y: e.clientY });
+    const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; // satır birimi → piksel (Firefox)
+    zoomBy(Math.exp(-Math.max(-300, Math.min(300, dy)) * 0.0015), { x: e.clientX, y: e.clientY });
   }, { passive: false });
   $('zoomInBtn').onclick = () => zoomBy(STEP);
   $('zoomOutBtn').onclick = () => zoomBy(1 / STEP);

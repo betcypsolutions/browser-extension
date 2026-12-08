@@ -431,6 +431,17 @@ test('üst üste şekiller: tekrar tık alttakini seçer, ] öne alır; Ctrl+= y
   assert.notEqual(await pixel(490, 330), '255,255,255', 'yakınken çizgi doğru görsel noktasına çizildi');
   await key('0', 'Digit0', 2);
   assert.equal(await evaluate(ed, `document.getElementById('annCanvas').style.width`), '', 'Ctrl+0 sığdırdı');
+  // Düz tekerlek yakınlaştırır; görsel iki eksende de taştığında imlecin altındaki nokta yerinde kalır.
+  // (Sığan eksende görsel ortalanır, o adımda nokta kayabilir — bilinçli.)
+  const [cx0, cy0] = await toScreen(300, 200);
+  const wheel = async (x, y) => { await call('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: -300 }, ed); await sleep(100); };
+  await wheel(cx0, cy0); await wheel(cx0, cy0);
+  const w2 = await evaluate(ed, `document.getElementById('annCanvas').getBoundingClientRect().width`);
+  assert.ok(w2 > w0 * 2, 'tekerlek yakınlaştırdı: ' + w0 + ' → ' + w2);
+  const [wx, wy] = await toScreen(280, 180);
+  await wheel(wx, wy);
+  const [ax, ay] = await toScreen(280, 180);
+  assert.ok(Math.abs(ax - wx) < 2 && Math.abs(ay - wy) < 2, `imlecin altındaki nokta yerinde kaldı: ${wx},${wy} → ${ax},${ay}`);
 });
 
 test('spot ışığı dışarıyı karartır, büyüteç altındakini büyütür', { skip }, async () => {

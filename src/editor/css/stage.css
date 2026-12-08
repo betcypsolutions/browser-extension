@@ -1,13 +1,15 @@
 /* Sahneler ve tuval (kırpma + işaretleme ortak). */
 
 main { flex: 1; min-height: 0; display: flex; }
-.stage { flex: 1; min-height: 0; display: none; flex-direction: column; position: relative; }
+/* min-width: 0 — flex öğesi içeriği kadar genişlemesin: yakınlaşan görsel kaydırma çubuğu açsın,
+   sayfayı sağa taşırmasın (taşınca sağ taraf kırpılıp hiç kaydırılamıyordu). */
+.stage { flex: 1; min-height: 0; min-width: 0; display: none; flex-direction: column; position: relative; }
 .stage.active { display: flex; }
 
 /* ---- Tuval: nokta ızgara, görsel ortada yüzer ---- */
 .canvas-bg {
   /* safe: yakınlaşınca görsel taşarsa sol/üst ucu da kaydırılarak görülebilsin */
-  flex: 1; min-height: 0; overflow: auto; display: flex; align-items: safe center; justify-content: safe center; padding: 1.5rem;
+  flex: 1; min-height: 0; min-width: 0; overflow: auto; display: flex; align-items: safe center; justify-content: safe center; padding: 1.5rem;
   background-color: var(--canvas);
   background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1.3px);
   background-size: 20px 20px;
