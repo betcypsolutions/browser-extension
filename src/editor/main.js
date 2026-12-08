@@ -28,14 +28,15 @@ function isTyping(el) {
 
 // Kopyala / İndir — düğme ya da kısayol. Geri bildirim o sahnedeki düğmenin üstünde.
 const OUTPUT = {
-  copy: { fn: copyImage, ok: '✓ Kopyalandı', btn: { ann: 'annCopyBtn', pick: 'copyBtn' } },
-  download: { fn: downloadImage, ok: '✓ İndirildi', btn: { ann: 'annDlBtn', pick: 'dlBtn' } },
+  copy: { fn: copyImage, ok: 'Kopyalandı', btn: { ann: 'annCopyBtn', pick: 'copyBtn' } },
+  download: { fn: downloadImage, ok: 'İndirildi', btn: { ann: 'annDlBtn', pick: 'dlBtn' } },
 };
 async function output(kind) {
   const o = OUTPUT[kind];
   const btn = $(o.btn[currentStage()]);
   if (!btn) return;
-  flashBtn(btn, (await o.fn(currentImage())) ? o.ok : '✕ Olmadı');
+  const done = await o.fn(currentImage());
+  flashBtn(btn, done ? o.ok : 'Olmadı', done);
 }
 
 /**
@@ -96,7 +97,7 @@ function showMaskInfo(masks) {
   if (!masks.length) return;
   const count = {};
   for (const m of masks) count[m.kind] = (count[m.kind] || 0) + 1;
-  $('maskText').textContent = '🛡 Otomatik gizlendi: ' + Object.entries(count).map(([k, n]) => n + ' ' + (KIND_LABEL[k] || k)).join(', ');
+  $('maskText').textContent = 'Otomatik gizlendi: ' + Object.entries(count).map(([k, n]) => n + ' ' + (KIND_LABEL[k] || k)).join(', ');
 }
 
 async function init() {

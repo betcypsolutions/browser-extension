@@ -194,7 +194,7 @@ test('hassas veri: sayfada bulunur, editörde OPAK kutuyla örtülür, Ctrl+Z il
   const ed = await open(`chrome-extension://${extId}/editor/editor.html?id=${id}`);
   await until(() => evaluate(ed, `document.getElementById('maskInfo')?.hidden === false`));
   assert.equal(await evaluate(ed, `document.getElementById('maskText').textContent`),
-    '🛡 Otomatik gizlendi: 1 IBAN, 1 kart numarası, 1 e-posta, 1 şifre alanı');
+    'Otomatik gizlendi: 1 IBAN, 1 kart numarası, 1 e-posta, 1 şifre alanı');
 
   // Çıktı tuvalinde IBAN'ın ortası OPAK kutu: zemin #16181d ya da çizgi #3a3f4b — bulanıklık değil, piksel silinmiş.
   const REDACT = ['22,24,29', '58,63,75'];

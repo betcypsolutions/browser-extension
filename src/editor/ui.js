@@ -3,10 +3,27 @@ import { api } from '../shared/browser.js';
 
 export const $ = (id) => document.getElementById(id);
 
-export function flashBtn(btn, text) {
-  const orig = btn.textContent;
-  btn.textContent = text;
-  setTimeout(() => { btn.textContent = orig; }, 1400);
+/** Düğmenin yazısını kısa süre değiştir. İkonlu düğmede yalnız .lbl değişir (ikon kalır). */
+export function flashBtn(btn, text, ok = true) {
+  const el = btn.querySelector('.lbl') || btn;
+  el.dataset.orig ??= el.textContent; // art arda basışta "Kopyalandı" asıl yazı sanılmasın
+  clearTimeout(btn._flash);
+  btn.classList.remove('is-ok', 'is-err');
+  el.textContent = text;
+  btn.classList.add(ok ? 'is-ok' : 'is-err');
+  btn._flash = setTimeout(() => { el.textContent = el.dataset.orig; btn.classList.remove('is-ok', 'is-err'); }, 1400);
+}
+
+/** editor.html'deki ikon setinden bir ikon (<svg><use href="#i-ad">). */
+export function icon(name) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'i');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', '#i-' + name);
+  svg.append(use);
+  return svg;
 }
 
 // ---------- sahneler ----------

@@ -4,7 +4,7 @@
 import { api } from '../shared/browser.js';
 import { MSG, LOCAL, ERR_AUTH } from '../shared/contract.js';
 import {
-  $, gotoStage, showToast, spinnerText, showLoginError, showLoginInline, CLOSE_NONE, CLOSE_DISMISS, closeEditor,
+  $, gotoStage, showToast, spinnerText, showLoginError, showLoginInline, CLOSE_NONE, CLOSE_DISMISS, closeEditor, icon,
 } from './ui.js';
 import { shot } from './state.js';
 import { openLightbox } from './lightbox.js';
@@ -65,8 +65,7 @@ function applyModeUI() {
   confirmBtn.style.opacity = multiMode ? '0.4' : '';
   const mb = $('multiToggle');
   mb.classList.toggle('active', multiMode);
-  mb.textContent = multiMode ? '✕ Çoklu seçimi kapat' : '⊕ Çoklu seç';
-  document.querySelectorAll('.chat-item .go').forEach((g) => { g.textContent = sendMode === 'confirm' ? '✏️' : '➤'; });
+  mb.querySelector('.lbl').textContent = multiMode ? 'Çoklu seçimi kapat' : 'Çoklu seç';
   updateMultiBar();
   updateHint();
 }
@@ -113,7 +112,7 @@ function makeChatBtn(c, v) {
   const ini = document.createElement('span');
   ini.className = 'av-initial'; ini.textContent = v.initial;
   const chk = document.createElement('span');
-  chk.className = 'av-check'; chk.textContent = '✓';
+  chk.className = 'av-check'; chk.append(icon('check'));
   av.append(ini, chk);
   const info = document.createElement('span');
   info.className = 'info';
@@ -121,7 +120,7 @@ function makeChatBtn(c, v) {
   const sm = document.createElement('small'); sm.textContent = v.sub;
   info.append(st, sm);
   const go = document.createElement('span');
-  go.className = 'go'; go.textContent = sendMode === 'confirm' ? '✏️' : '➤';
+  go.className = 'go'; go.append(icon('next'));
   row.append(av, info, go);
   row.onclick = (e) => {
     // Çoklu mod ya da Ctrl/Cmd/Shift+tık → seçime ekle/çıkar; düz tık → moda göre gönder.

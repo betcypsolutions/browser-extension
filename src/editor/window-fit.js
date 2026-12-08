@@ -61,8 +61,10 @@ async function applySize(next, btn) {
     await api.windows.update(w.id, centeredNormal()).catch((e) => console.warn('[ulak] pencere küçültülemedi', e));
   }
   if (btn) {
-    btn.textContent = next === 'max' ? '⤡ Küçült' : '⤢ Büyüt';
-    btn.title = (next === 'max' ? 'Pencereyi küçült' : 'Pencereyi ekrana yay') + ' (M)';
+    const label = next === 'max' ? 'Pencereyi küçült' : 'Pencereyi ekrana yay';
+    btn.dataset.size = next; // editor.css hangi ikonun görüneceğini buradan seçer
+    btn.title = label + ' (M)';
+    btn.setAttribute('aria-label', label);
   }
 }
 

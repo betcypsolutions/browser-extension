@@ -297,7 +297,7 @@ function openTextInput(p, e) {
   const inp = document.createElement('input');
   inp.type = 'text';
   inp.placeholder = 'Metin yaz, Enter…';
-  inp.style.cssText = 'position:fixed;z-index:90;font:600 16px system-ui;padding:4px 8px;border:1px solid #2563eb;border-radius:6px;background:#1a1d24;color:#fff;min-width:160px;outline:none;box-shadow:0 4px 16px rgba(0,0,0,.5);';
+  inp.style.cssText = 'position:fixed;z-index:90;font:600 16px system-ui;padding:4px 8px;border:1px solid #4de3ff;border-radius:8px;background:#10131c;color:#fff;caret-color:#4de3ff;min-width:160px;outline:none;box-shadow:0 4px 16px rgba(0,0,0,.5);';
   // Ekrandan taşmasın
   inp.style.left = Math.max(8, Math.min(e.clientX, window.innerWidth - 180)) + 'px';
   inp.style.top = Math.max(8, Math.min(e.clientY, window.innerHeight - 44)) + 'px';
@@ -327,10 +327,13 @@ function openTextInput(p, e) {
   }, 60);
 }
 
+// Seçili olan yalnız renkle değil aria-pressed ile de belli (ekran okuyucu).
+function setPressed(el, on) { el.classList.toggle('active', on); el.setAttribute('aria-pressed', String(on)); }
+
 function selectTool(tool) {
   annTool = tool;
   document.body.dataset.tool = tool; // sağ panel seçili aracın ayarlarını gösterir (editor.css)
-  document.querySelectorAll('.tool').forEach((x) => x.classList.toggle('active', x.dataset.tool === tool));
+  document.querySelectorAll('.tool').forEach((x) => setPressed(x, x.dataset.tool === tool));
 }
 
 /**
@@ -352,13 +355,13 @@ export function initAnnotate() {
   document.querySelectorAll('.sw').forEach((b) => {
     b.onclick = () => {
       annColor = b.dataset.color;
-      document.querySelectorAll('.sw').forEach((x) => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.sw').forEach((x) => setPressed(x, x === b));
     };
   });
   document.querySelectorAll('.w').forEach((b) => {
     b.onclick = () => {
       annWidthMult = parseFloat(b.dataset.w);
-      document.querySelectorAll('.w').forEach((x) => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.w').forEach((x) => setPressed(x, x === b));
     };
   });
   $('undoBtn').onclick = annUndo;
