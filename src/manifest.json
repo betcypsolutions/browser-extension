@@ -3,6 +3,14 @@
   "name": "Ulak Ekran Görüntüsü",
   "description": "Herhangi bir sekmede ekran görüntüsü al, kırp ve sohbete gönder.",
   "version": "1.0.13",
+  "minimum_chrome_version": "121",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "livechat-screenshot@cyp.world",
+      "strict_min_version": "128.0",
+      "update_url": "https://raw.githubusercontent.com/betcypsolutions/browser-extension/main/updates.json"
+    }
+  },
   "action": {
     "default_title": "Ulak — ekran görüntüsü al ve gönder (Alt+Shift+S)",
     "default_icon": {
@@ -17,7 +25,11 @@
     "128": "icons/icon-128.png"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background/main.js",
+    "scripts": [
+      "background/main.js"
+    ],
+    "type": "module"
   },
   "permissions": [
     "activeTab",
@@ -36,7 +48,7 @@
         "<all_urls>"
       ],
       "js": [
-        "content.js"
+        "content/token-relay.js"
       ],
       "run_at": "document_idle",
       "all_frames": true
@@ -46,7 +58,7 @@
         "<all_urls>"
       ],
       "js": [
-        "collector.js"
+        "content/collector.js"
       ],
       "run_at": "document_start",
       "all_frames": true,
@@ -70,7 +82,7 @@
     }
   },
   "options_ui": {
-    "page": "options.html",
+    "page": "options/options.html",
     "open_in_tab": true
   }
 }

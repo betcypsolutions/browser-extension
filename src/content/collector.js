@@ -1,24 +1,35 @@
 // MAIN dünyada, document_start'ta çalışır. Sayfanın console / JS hata /
 // başarısız network olaylarını sayfa içinde bir halka tampona yazar
-// (window.__lcDebugBuf). Uzantı YALNIZ ekran görüntüsü alınırken bunu okur;
-// veri hiçbir yere gönderilmez. Sadece destek ajanının kendi tarayıcısında.
+// (window.__lcDebugBuf). Uzantı YALNIZ ekran görüntüsü alınırken bunu okur.
+// Tampon tarayıcıdan çıkmaz; kullanıcı editörde "Tanı bilgisi"ni AÇARSA son 25
+// olay mesaj metnine eklenir (varsayılan kapalı).
 (function () {
   if (window.__lcDebugInstalled) return;
   window.__lcDebugInstalled = true;
   const MAX = 120;
+  const MAX_TEXT = 500;
+  const MAX_NODES = 60; // bir nesnede gezilecek en fazla alan
   const buf = (window.__lcDebugBuf = window.__lcDebugBuf || []);
 
   function push(kind, text) {
     try {
-      buf.push({ t: Date.now(), kind, text: String(text).slice(0, 500) });
+      buf.push({ t: Date.now(), kind, text: String(text).slice(0, MAX_TEXT) });
       if (buf.length > MAX) buf.splice(0, buf.length - MAX);
-    } catch (_) { /* yut */ }
+    } catch (_) { /* tampon yazılamadı — sayfanın kendi log'u etkilenmesin */ }
+  }
+  // Bu sarmalayıcı HER sitedeki HER console çağrısında çalışır. Eskiden nesneler
+  // önce TAMAMEN JSON'a çevrilip sonra 500 karaktere kesiliyordu → büyük bir durum
+  // nesnesini log'layan sayfada her satırda boşa megabaytlar. Artık gezinti
+  // MAX_NODES alanda kesilir; maliyet nesnenin boyundan bağımsız.
+  function brief(a) {
+    if (a === null || typeof a !== 'object') return String(a);
+    if (a instanceof Error) return a.name + ': ' + a.message;
+    let n = 0;
+    try { return JSON.stringify(a, (k, v) => (++n > MAX_NODES ? undefined : v)) || String(a); }
+    catch (_) { return Object.prototype.toString.call(a); }
   }
   function fmt(args) {
-    return Array.prototype.map.call(args, (a) => {
-      try { return typeof a === 'object' ? JSON.stringify(a) : String(a); }
-      catch (_) { return String(a); }
-    }).join(' ');
+    return Array.prototype.map.call(args, brief).join(' ').slice(0, MAX_TEXT);
   }
 
   ['log', 'warn', 'error', 'info'].forEach((m) => {
