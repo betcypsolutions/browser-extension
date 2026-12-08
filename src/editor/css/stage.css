@@ -6,7 +6,8 @@ main { flex: 1; min-height: 0; display: flex; }
 
 /* ---- Tuval: nokta ızgara, görsel ortada yüzer ---- */
 .canvas-bg {
-  flex: 1; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+  /* safe: yakınlaşınca görsel taşarsa sol/üst ucu da kaydırılarak görülebilsin */
+  flex: 1; min-height: 0; overflow: auto; display: flex; align-items: safe center; justify-content: safe center; padding: 1.5rem;
   background-color: var(--canvas);
   background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1.3px);
   background-size: 20px 20px;
@@ -20,6 +21,8 @@ main { flex: 1; min-height: 0; display: flex; }
 .selection { position: absolute; border: 1.5px solid var(--ice); background: transparent; pointer-events: none; display: none; box-shadow: 0 0 0 9999px rgba(4, 6, 12, 0.55); }
 .dim { display: none !important; } /* seçimin gölgesi karartmayı yapıyor */
 #annCanvas { max-width: 100%; max-height: 100%; cursor: crosshair; touch-action: none; }
+#annCanvas.zoomed { max-width: none; max-height: none; flex: none; }
+.canvas-bg.pan, .canvas-bg.pan #annCanvas { cursor: grab !important; }
 /* Tek yazar anı: görsel yerine oturur. */
 .stage.active #annCanvas, .stage.active .crop-wrap { animation: land 0.42s var(--ease); }
 @keyframes land { from { opacity: 0.35; transform: translateY(6px) scale(0.985); } }

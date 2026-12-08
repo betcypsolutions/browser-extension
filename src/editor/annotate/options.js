@@ -5,19 +5,22 @@ import { api } from '../../shared/browser.js';
 import { LOCAL } from '../../shared/contract.js';
 
 export const FOR = {
-  color: ['pen', 'highlight', 'arrow', 'line', 'rect', 'ellipse', 'text', 'step'],
-  wm: ['pen', 'highlight', 'arrow', 'line', 'rect', 'ellipse', 'step'],
+  color: ['pen', 'highlight', 'arrow', 'line', 'rect', 'ellipse', 'text', 'step', 'zoom'],
+  wm: ['pen', 'highlight', 'arrow', 'line', 'rect', 'ellipse', 'step', 'zoom'],
   fill: ['rect', 'ellipse'],
   dash: ['rect', 'ellipse', 'arrow', 'line'],
   head: ['arrow'],
   tsize: ['text'],
   tstyle: ['text'],
+  tfont: ['text'],
+  zlevel: ['zoom'],
+  'hint-spot': ['spot'],
   'hint-redact': ['redact'],
   'hint-select': ['select'],
 };
 
 /** Yeni şekillerin ayarları (son seçilenler — bir sonraki açılışta da geçerli). */
-export const opts = { color: '#ef4444', wm: 2, fill: 'none', dash: 'solid', head: 'end', tsize: 'm', tstyle: 'outline' };
+export const opts = { color: '#ef4444', wm: 2, fill: 'none', dash: 'solid', head: 'end', tsize: 'm', tstyle: 'outline', tfont: 'sans', zlevel: '2' };
 const NAMES = Object.keys(opts);
 
 function setPressed(el, on) { el.classList.toggle('active', on); el.setAttribute('aria-pressed', String(on)); }

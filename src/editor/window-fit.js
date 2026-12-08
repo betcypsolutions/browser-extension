@@ -7,7 +7,6 @@
 // istenir, kısa süre sonra pencere ekranı kaplamıyorsa ekran ölçüsü verilir. Konum isteği
 // de yok sayılabildiği için (pencere sola taşıyordu) büyütmede kenarlardan pay bırakılır.
 import { api } from '../shared/browser.js';
-import { LOCAL } from '../shared/contract.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const covers = (w, h) => window.outerWidth >= w - 60 && window.outerHeight >= h - 60;
@@ -69,17 +68,17 @@ async function applySize(next, btn) {
 }
 
 /**
- * Son seçilen boyutla aç ve düğmeyi bağla. Varsayılan NORMAL pencere: kendiliğinden ekranı
- * kaplaması istenmedi (kullanıcı, 8 Ara 2026) — büyütmek kullanıcının seçimi (M / düğme).
+ * HER açılış NORMAL pencere; büyütmek yalnız kullanıcının o anki tıklaması (M / düğme).
+ * Son boyut HATIRLANMAZ: hatırlanınca bir kez büyüten kullanıcının her yeni ekran görüntüsü
+ * kendiliğinden ekranı kaplıyordu — "tıklamadan büyümemeli" (kullanıcı, 8 Ara 2026).
+ * Eski sürümün yazdığı 'editorSize' anahtarı artık okunmuyor, silinir.
  */
 export async function initWindowSize(btn) {
-  const saved = (await api.storage.local.get(LOCAL.editorSize))[LOCAL.editorSize];
   btn.onclick = () => toggleWindowSize(btn);
-  await applySize(saved === 'max' ? 'max' : 'normal', btn);
+  api.storage.local.remove('editorSize').catch(() => {});
+  await applySize('normal', btn);
 }
 
 export function toggleWindowSize(btn) {
-  const next = size === 'max' ? 'normal' : 'max';
-  api.storage.local.set({ [LOCAL.editorSize]: next }).catch(() => {});
-  return applySize(next, btn);
+  return applySize(size === 'max' ? 'normal' : 'max', btn);
 }

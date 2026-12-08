@@ -62,17 +62,21 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki çubukta araçlar, he
 
 | Araç (kısayol) | İşlev |
 |------|-------|
-| Seç ve düzenle (**V**) | Bir şekle tıkla: **taşı**, köşesinden **boyutlandır**, rengini/kalınlığını/stilini değiştir. **Delete** sil · **Ctrl+D** çoğalt · **ok tuşları** 1 px kaydır (Shift ile 10 px) · **Esc** seçimi bırak |
+| Seç ve düzenle (**V**) | Bir şekle tıkla: **taşı**, köşesinden **boyutlandır** (metin, numara ve kalem dahil), rengini/kalınlığını/stilini değiştir. Üst üste binen şekillerde **aynı yere tekrar tıkla**: alttakini seçer. **[ / ]** arkaya/öne al · **Delete** sil · **Ctrl+D** çoğalt · **ok tuşları** kaydır (Shift ile 10×) · **Esc** seçimi bırak |
 | Kalem (**P**) | Serbest çizim |
 | Fosforlu (**H**) | Yarı saydam vurgu |
 | Ok (**A**) | Tek uçlu, çift uçlu ya da **eğri** ok (eğriyi ortadaki noktadan bükersin) |
 | Düz çizgi (**L**) | Ok başı olmayan çizgi |
 | Kutu (**R**) · Daire (**O**) | İçi boş, **yarı saydam** ya da dolu; düz ya da **kesik** çizgi |
-| Metin (**T**) | Tıkla, yaz, **Enter** (vazgeç: Esc). 4 boyut; **konturlu**, **etiket** (renkli zemin) ya da sade. **Çift tıkla: düzenle**, sürükle: taşı |
+| Metin (**T**) | Tıkla, yaz, **Enter** (vazgeç: Esc). 4 yazı tipi (düz, tırnaklı, daktilo, el yazısı), 4 boyut — ya da **köşesinden çekerek istediğin boyut**; **konturlu**, **etiket** (renkli zemin) ya da sade. **Çift tıkla: düzenle**, sürükle: taşı |
 | Numaralı adım (**N**) | Tıkladıkça **1, 2, 3…** rozet bırakır |
 | Gizle (**B**) | Alanı **düz kutuyla** örter — bulanık değil, geri okunamaz. Kutuya tıkla: kaldır |
+| Spot ışığı (**S**) | Sürüklediğin alan aydınlık kalır, **gerisi kararır**. Birden çok spot olabilir |
+| Büyüteç (**Z**) | Altındaki görüntüyü daire içinde **2×, 3× ya da 4×** büyütür; taşıyınca yeni yeri büyütür |
 
 - **Renkler:** 8 hazır renk + **özel renk** (renk tekerleği).
+- Yeni çizdiğin şekil **seçili gelir**: köşesinden hemen büyütebilir, rengini değiştirebilirsin.
+- **Fotoğrafı yakınlaştır:** **Ctrl+tekerlek** (imlecin olduğu yere), **Ctrl +** / **Ctrl −**, çubuktaki **− % +**; yüzdeye tıkla ya da **Ctrl+0**: sığdır. Yakındayken **Boşluk + sürükle** ile kaydır. Çıktı görselin boyu değişmez.
 - **Shift** basılıyken: kutu **kare**, daire **tam daire**, ok/çizgi **45°'lik açılar**.
 - Seçtiğin araç ve ayarlar **hatırlanır**: bir sonraki ekran görüntüsünde hazır gelir.
 - **Geri al** (Ctrl+Z) / **İleri al** (Ctrl+Shift+Z) her işlemi geri alır: çizme, taşıma, silme, renk değiştirme.
@@ -108,7 +112,7 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki çubukta araçlar, he
 - Adım adım anlatım için **① Adım** rozetlerini kullan: "1'e tıkla, sonra 2'ye…".
 - Uzun bir form/sayfanın tamamını göndereceksen **Alt+Shift+E (tam sayfa)**.
 - Aynı görseli birden çok ekibe atacaksan **⊕ Çoklu seç** — tek seferde hepsine gider.
-- **Kısayollar (işaretleme ekranı):** `Ctrl+Z` geri · `Ctrl+Shift+Z` ileri · `V` seç · `P` kalem · `H` fosforlu · `A` ok · `L` çizgi · `R` kutu · `O` daire · `T` metin · `N` adım · `B` gizle · `Delete` sil · `Ctrl+D` çoğalt · `F` tam ekran · `M` pencere boyutu · `Ctrl+C` kopyala · `Ctrl+S` indir · `Enter` devam.
+- **Kısayollar (işaretleme ekranı):** `Ctrl+Z` geri · `Ctrl+Shift+Z` ileri · `V` seç · `P` kalem · `H` fosforlu · `A` ok · `L` çizgi · `R` kutu · `O` daire · `T` metin · `N` adım · `B` gizle · `S` spot ışığı · `Z` büyüteç · `Delete` sil · `Ctrl+D` çoğalt · `[` `]` arkaya/öne · `Ctrl +` `Ctrl −` `Ctrl 0` yakınlaştır/sığdır · `F` tam ekran · `M` pencereyi büyüt/küçült (her açılış normal boyutta) · `Ctrl+C` kopyala · `Ctrl+S` indir · `Enter` devam.
 - **Tam ekran** önizlemede görsele tıkla → gerçek boyut (küçük yazıları kontrol etmek için); tekrar tıkla → sığdır.
 
 ---

@@ -9,6 +9,9 @@ test('içi boş kutu kenarından, dolu kutu içinden yakalanır', () => {
   assert.equal(hits(null, rect(), { x: 200, y: 150 }, 3), false, 'boş içi alttakini bıraksın');
   assert.equal(hits(null, rect({ fill: 'soft' }), { x: 200, y: 150 }, 3), true);
   assert.equal(hits(null, { type: 'redact', x: 0, y: 0, w: 50, h: 50 }, { x: 25, y: 25 }, 0), true, 'gizleme dolu sayılır');
+  assert.equal(hits(null, { type: 'spot', x: 0, y: 0, w: 50, h: 50 }, { x: 25, y: 25 }, 0), true, 'spot içinden tutulur');
+  assert.equal(hits(null, { type: 'zoom', x: 0, y: 0, w: 50, h: 50, lw: 2 }, { x: 25, y: 25 }, 0), true, 'büyüteç içinden tutulur');
+  assert.equal(hits(null, { type: 'zoom', x: 0, y: 0, w: 50, h: 50, lw: 2 }, { x: 2, y: 2 }, 0), false, 'büyüteç daire: köşe dışarıda');
 });
 
 test('daire kenarı, çizgi ve kalem yakalama', () => {
@@ -64,4 +67,23 @@ test('Shift kilidi: 45° katları ve kare', () => {
 test('sınır kutusu: numara yarıçaptan, çizgi uçlarından', () => {
   assert.deepEqual(bounds(null, { type: 'step', x: 50, y: 50, r: 10 }), { x: 40, y: 40, w: 20, h: 20 });
   assert.deepEqual(bounds(null, { type: 'line', x1: 10, y1: 30, x2: 0, y2: 0 }), { x: 0, y: 0, w: 10, h: 30 });
+});
+
+const fakeCtx = { save() {}, restore() {}, measureText: (t) => ({ width: t.length * 10 }), font: '' };
+
+test('metin köşeden ölçeklenir: karşı köşe sabit, yazı boyu oranla büyür', () => {
+  const t = { type: 'text', x: 100, y: 100, size: 20, text: 'abcde', tstyle: 'outline' };
+  const [nw, , , se] = handles(t, fakeCtx);
+  assert.deepEqual([nw.x, nw.y], [100, 100]);
+  const s = structuredClone(t);
+  dragHandle(s, 'se', { x: se.x + (se.x - nw.x), y: se.y }, t, false, fakeCtx); // genişliği 2 katına çek
+  assert.equal(s.size, 40, 'yazı boyu 2 kat');
+  assert.deepEqual([s.x, s.y], [100, 100], 'sol üst sabit');
+});
+
+test('kalem çizgisi köşeden ölçeklenir', () => {
+  const pen = { type: 'pen', points: [{ x: 0, y: 0 }, { x: 10, y: 20 }] };
+  const s = structuredClone(pen);
+  dragHandle(s, 'se', { x: 20, y: 40 }, pen, false, fakeCtx);
+  assert.deepEqual(s.points, [{ x: 0, y: 0 }, { x: 20, y: 40 }]);
 });

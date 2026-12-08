@@ -29,7 +29,7 @@
 }
 .tip kbd { color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 2px 5px; }
 .tip small { flex-basis: 100%; text-align: center; color: var(--muted); font-size: 0.7rem; }
-:is(.tool, .tool-btn):is(:hover, :focus-visible) .tip { opacity: 1; translate: -50% 0; transition-delay: 0.35s; }
+:is(.tool, .tool-btn, .zoom-label):is(:hover, :focus-visible) .tip { opacity: 1; translate: -50% 0; transition-delay: 0.35s; }
 
 .sw {
   width: 20px; height: 20px; margin: 0 2px; border-radius: 50%; padding: 0; cursor: pointer; flex-shrink: 0;
@@ -80,3 +80,15 @@
 }
 .mask-info .i { color: var(--ok); }
 .mask-info span { flex: 1; }
+
+/* Yazı tipi düğmeleri: her biri kendi yazı tipiyle (annotate/shapes.js FONTS ile aynı aileler). */
+.tf { font-size: 14px; font-weight: 700; }
+.tf-serif { font-family: Georgia, "Times New Roman", serif; }
+.tf-mono { font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; }
+.tf-hand { font-family: "Segoe Print", "Comic Sans MS", "Comic Neue", cursive; }
+
+.zoom-label {
+  position: relative; min-width: 48px; height: 32px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.zoom-label:hover { background: var(--card-2); color: #fff; }

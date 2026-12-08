@@ -43,7 +43,6 @@ export const LOCAL = Object.freeze({
   extraPanels: 'extraPanels',   // ek panel origin'leri (white-label)
   recentChats: 'recentChats',
   sendMode: 'sendMode',         // 'confirm' | 'direct' — son seçilen mod hatırlanır
-  editorSize: 'editorSize',     // 'max' | 'normal' — editör penceresinin son seçilen boyutu
   autoMask: 'autoMask',         // true = hassas veriyi otomatik gizle (varsayılan KAPALI)
   annPrefs: 'annPrefs',         // işaretleme: son araç + renk/kalınlık/stil (editor/annotate/options.js)
 });

@@ -36,6 +36,10 @@
     <symbol id="i-confirm" viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8.5 10.5l2.5 2.5 4.5-4.5"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
     <symbol id="i-multi" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="12" height="12" rx="2"/><path d="M8.5 20.5H18a2.5 2.5 0 0 0 2.5-2.5V8.5"/></symbol>
+    <symbol id="i-spot" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2" stroke-dasharray="2.2 2.4"/><rect x="8" y="8.5" width="8" height="7" rx="1.5"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8M10.5 8v5M8 10.5h5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -86,14 +90,19 @@
           <button type="button" class="tool" data-tool="line" aria-pressed="false" aria-label="Düz çizgi (L)"><svg class="i" aria-hidden="true"><use href="#i-line"/></svg><span class="tip">Düz çizgi<kbd>L</kbd><small>Shift: 45° açılar</small></span></button>
           <button type="button" class="tool" data-tool="rect" aria-pressed="false" aria-label="Kutu (R)"><svg class="i" aria-hidden="true"><use href="#i-rect"/></svg><span class="tip">Kutu<kbd>R</kbd><small>Shift: kare</small></span></button>
           <button type="button" class="tool" data-tool="ellipse" aria-pressed="false" aria-label="Daire (O)"><svg class="i" aria-hidden="true"><use href="#i-ellipse"/></svg><span class="tip">Daire<kbd>O</kbd><small>Shift: tam daire</small></span></button>
-          <button type="button" class="tool" data-tool="text" aria-pressed="false" aria-label="Metin (T)"><svg class="i" aria-hidden="true"><use href="#i-text"/></svg><span class="tip">Metin<kbd>T</kbd><small>Çift tık: düzenle · sürükle: taşı</small></span></button>
+          <button type="button" class="tool" data-tool="text" aria-pressed="false" aria-label="Metin (T)"><svg class="i" aria-hidden="true"><use href="#i-text"/></svg><span class="tip">Metin<kbd>T</kbd><small>Çift tık: düzenle · sürükle: taşı · köşeden: büyüt</small></span></button>
           <button type="button" class="tool" data-tool="step" aria-pressed="false" aria-label="Numaralı adım (N)"><svg class="i" aria-hidden="true"><use href="#i-step"/></svg><span class="tip">Numaralı adım<kbd>N</kbd></span></button>
           <button type="button" class="tool" data-tool="redact" aria-pressed="false" aria-label="Gizle (B)"><svg class="i" aria-hidden="true"><use href="#i-redact"/></svg><span class="tip">Gizle<kbd>B</kbd><small>Düz kutu, geri okunamaz</small></span></button>
+          <button type="button" class="tool" data-tool="spot" aria-pressed="false" aria-label="Spot ışığı (S)"><svg class="i" aria-hidden="true"><use href="#i-spot"/></svg><span class="tip">Spot ışığı<kbd>S</kbd><small>Seçtiğin alan dışı kararır</small></span></button>
+          <button type="button" class="tool" data-tool="zoom" aria-pressed="false" aria-label="Büyüteç (Z)"><svg class="i" aria-hidden="true"><use href="#i-zoom"/></svg><span class="tip">Büyüteç<kbd>Z</kbd><small>Altındakini büyütür · Shift: tam daire</small></span></button>
         </div>
         <span class="dock-sep" aria-hidden="true"></span>
         <div class="dock-group">
           <button type="button" class="tool-btn" id="undoBtn" aria-label="Geri al"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg><span class="tip">Geri al<kbd>Ctrl Z</kbd></span></button>
           <button type="button" class="tool-btn" id="redoBtn" aria-label="İleri al"><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg><span class="tip">İleri al<kbd>Ctrl ⇧ Z</kbd></span></button>
+          <button type="button" class="tool-btn" id="zoomOutBtn" aria-label="Uzaklaştır"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg><span class="tip">Uzaklaştır<kbd>Ctrl −</kbd></span></button>
+          <button type="button" class="zoom-label" id="zoomLabel" aria-label="Yakınlık — tıkla: sığdır">100%<span class="tip">Sığdır<kbd>Ctrl 0</kbd><small>Ctrl+tekerlek: yakınlaş · Boşluk+sürükle: kaydır</small></span></button>
+          <button type="button" class="tool-btn" id="zoomInBtn" aria-label="Yakınlaştır"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="tip">Yakınlaştır<kbd>Ctrl +</kbd></span></button>
           <button type="button" class="tool-btn" id="annFullBtn" aria-label="Tam ekran"><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg><span class="tip">Tam ekran<kbd>F</kbd></span></button>
         </div>
       </div>
@@ -130,6 +139,17 @@
           <button type="button" class="opt" data-opt="head" data-val="both" aria-pressed="false" aria-label="Çift uçlu ok" title="Çift uçlu ok"><svg class="i" aria-hidden="true"><use href="#i-head-both"/></svg></button>
           <button type="button" class="opt" data-opt="head" data-val="curve" aria-pressed="false" aria-label="Eğri ok — ortadaki noktadan bük" title="Eğri ok — ortadaki noktadan bük"><svg class="i" aria-hidden="true"><use href="#i-head-curve"/></svg></button>
         </div>
+        <div class="dock-group" data-group="tfont" aria-label="Yazı tipi">
+          <button type="button" class="opt tf tf-sans" data-opt="tfont" data-val="sans" aria-pressed="false" title="Düz yazı">Aa</button>
+          <button type="button" class="opt tf tf-serif" data-opt="tfont" data-val="serif" aria-pressed="false" title="Tırnaklı yazı">Aa</button>
+          <button type="button" class="opt tf tf-mono" data-opt="tfont" data-val="mono" aria-pressed="false" title="Daktilo yazısı">Aa</button>
+          <button type="button" class="opt tf tf-hand" data-opt="tfont" data-val="hand" aria-pressed="false" title="El yazısı">Aa</button>
+        </div>
+        <div class="dock-group" data-group="zlevel" aria-label="Büyütme">
+          <button type="button" class="opt" data-opt="zlevel" data-val="2" aria-pressed="false" title="2 kat büyüt">2×</button>
+          <button type="button" class="opt" data-opt="zlevel" data-val="3" aria-pressed="false" title="3 kat büyüt">3×</button>
+          <button type="button" class="opt" data-opt="zlevel" data-val="4" aria-pressed="false" title="4 kat büyüt">4×</button>
+        </div>
         <div class="dock-group" data-group="tsize" aria-label="Yazı boyutu">
           <button type="button" class="opt" data-opt="tsize" data-val="s" aria-pressed="false" aria-label="Küçük yazı" title="Küçük yazı"><span class="ta ta-s">A</span></button>
           <button type="button" class="opt" data-opt="tsize" data-val="m" aria-pressed="false" aria-label="Orta yazı" title="Orta yazı"><span class="ta ta-m">A</span></button>
@@ -142,7 +162,8 @@
           <button type="button" class="opt" data-opt="tstyle" data-val="plain" aria-pressed="false" aria-label="Sade" title="Sade"><span class="ta ts-plain">Aa</span></button>
         </div>
         <div class="dock-group dock-hint" data-group="hint-redact">Sürükle: örter · kutuya tıkla: kaldırır</div>
-        <div class="dock-group dock-hint" data-group="hint-select">Bir şekle tıkla · Delete: sil · Ctrl+D: çoğalt · oklar: kaydır</div>
+        <div class="dock-group dock-hint" data-group="hint-spot">Sürükle: o alan aydınlık kalır, gerisi kararır</div>
+        <div class="dock-group dock-hint" data-group="hint-select">Tıkla: seç · tekrar tıkla: alttakini seç · Delete: sil · Ctrl+D: çoğalt · [ ] arkaya/öne</div>
       </div>
 
       <div class="canvas-bg"><canvas id="annCanvas"></canvas></div>

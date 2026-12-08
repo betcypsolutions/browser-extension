@@ -2,7 +2,7 @@
 // Yeni bir şekil tipi = KIND'a bir satır + drawShape'e bir dal; fare kodu (annotate.js) değişmez.
 //
 // Geometri dört aileye ayrılır; taşıma/tutamaç/yakalama aileye göre çalışır:
-//   box   {x,y,w,h}               kutu · daire · gizle
+//   box   {x,y,w,h}               kutu · daire · gizle · spot ışığı · büyüteç
 //   line  {x1,y1,x2,y2,[cx,cy]}   ok · düz çizgi (eğri ok: cx,cy kontrol noktası)
 //   path  {points:[{x,y}]}        kalem · fosforlu
 //   point {x,y}                   numara (r) · metin (size, text)
@@ -11,14 +11,21 @@
 export const REDACT_FILL = '#16181d';
 
 export const KIND = {
-  rect: 'box', ellipse: 'box', redact: 'box',
+  rect: 'box', ellipse: 'box', redact: 'box', spot: 'box', zoom: 'box',
   arrow: 'line', line: 'line',
   pen: 'path', highlight: 'path',
   step: 'point', text: 'point',
 };
 
 const FONT = 'system-ui, sans-serif';
-const textFont = (s) => (s.tstyle === 'plain' ? '500 ' : '700 ') + s.size + 'px ' + FONT;
+/** Yazı tipleri: her makinede bulunan genel aileler (ek font dosyası yok). editor.html'deki .tf-* ile aynı. */
+export const FONTS = {
+  sans: FONT,
+  serif: 'Georgia, "Times New Roman", serif',
+  mono: 'ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace',
+  hand: '"Segoe Print", "Comic Sans MS", "Comic Neue", cursive',
+};
+const textFont = (s) => (s.tstyle === 'plain' ? '500 ' : '700 ') + s.size + 'px ' + (FONTS[s.tfont] || FONT);
 
 /** Renk açık mı? (üstüne koyu yazı/kontur gelsin) */
 export function isLight(hex) {
@@ -28,9 +35,59 @@ export function isLight(hex) {
 
 // ---------- çizim ----------
 
-export function drawShape(ctx, s) {
+/**
+ * Spot ışığı: önce bütün görsel kararır, sonra her spotun içine kaynak yeniden çizilir.
+ * Spotlar üst üste binse de birleşim doğru (aynı görsel iki kez çizilir). Ek tuval YOK:
+ * tam sayfa görsel 3840×32000'e çıkabilir, her harekette o boyda tuval ayırmak çökertir.
+ * src: GİZLENMİŞ kaynak (bkz. drawShape).
+ */
+export function drawSpotlight(ctx, spots, src) {
+  if (!spots.length) return;
+  const { width, height } = ctx.canvas;
   ctx.save();
-  if (s.type === 'redact') {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+  ctx.fillRect(0, 0, width, height);
+  for (const s of spots) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(s.x, s.y, s.w, s.h, Math.min(Math.abs(s.w), Math.abs(s.h)) * 0.08);
+    ctx.clip();
+    ctx.drawImage(src, 0, 0, width, height);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** Büyüteç: altındaki görüntüyü zlevel kat büyütüp daire içinde gösterir. src: GİZLENMİŞ kaynak. */
+function drawZoom(ctx, s, src) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+  const rx = Math.max(1, Math.abs(s.w) / 2), ry = Math.max(1, Math.abs(s.h) / 2);
+  const z = Number(s.zlevel) || 2;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  if (src) {
+    ctx.save(); ctx.clip();
+    // Kaynak görselin İÇİNE kaydırılır: kenarda taşarsa tarayıcı kırpar, mercek merkezden kayardı.
+    const sw = Math.min(W, (rx * 2) / z), sh = Math.min(H, (ry * 2) / z);
+    const sx = Math.max(0, Math.min(W - sw, cx - sw / 2)), sy = Math.max(0, Math.min(H - sh, cy - sh / 2));
+    ctx.drawImage(src, sx, sy, sw, sh, cx - rx, cy - ry, rx * 2, ry * 2);
+    ctx.restore();
+  }
+  ctx.strokeStyle = s.color; ctx.lineWidth = s.lw; ctx.stroke();
+}
+
+/**
+ * src: görseli YENİDEN ÖRNEKLEYEN araçların (büyüteç, spot) kaynağı. Ham görsel DEĞİL,
+ * gizlemeler uygulanmış görsel olmalı (KONTRATLAR E9) — ham görselden okuyan büyüteç gizlenen
+ * veriyi büyütüp çıktıya sokuyordu (yan oturum incelemesi, 8 Ara 2026).
+ */
+export function drawShape(ctx, s, src) {
+  ctx.save();
+  if (s.type === 'spot') {
+    // çizimi drawSpotlight'ta (hepsi birlikte)
+  } else if (s.type === 'zoom') {
+    drawZoom(ctx, s, src);
+  } else if (s.type === 'redact') {
     // OPAK kutu. Eskiden bulanıklaştırmaydı: bulanık/pikselli metin geri çözülebilir
     // (Bishop Fox "Unredacter", 2022). Gizlemenin güvenli tek yolu pikselleri silmek.
     // Çizgili desen + çerçeve: koyu temalı sayfada düz koyu kutu arka plana karışıyor,
@@ -204,9 +261,9 @@ export function hits(ctx, s, p, tol) {
   if (s.type === 'text') return inside(p, textBox(ctx, s));
   if (s.type === 'step') return Math.hypot(p.x - s.x, p.y - s.y) <= s.r + tol;
   if (k === 'box') {
-    const filled = s.type === 'redact' || s.fill === 'soft' || s.fill === 'solid';
+    const filled = ['redact', 'spot', 'zoom'].includes(s.type) || s.fill === 'soft' || s.fill === 'solid';
     const t = tol + (s.lw || 0) / 2;
-    if (s.type === 'ellipse') {
+    if (s.type === 'ellipse' || s.type === 'zoom') {
       const rx = Math.max(1, s.w / 2), ry = Math.max(1, s.h / 2);
       const d = Math.hypot((p.x - s.x - rx) / rx, (p.y - s.y - ry) / ry); // 1 = kenar
       // ponytail: tolerans kısa yarıçapla ölçekleniyor; çok ince uzun elipste uzun ucun yakalama
@@ -247,29 +304,45 @@ export function moveShape(s, dx, dy) {
 }
 
 /** Boyutlandırma tutamaçları: kutuda 4 köşe, çizgide 2 uç (+ eğri okta kontrol noktası). */
-export function handles(s) {
+const corners = (b) => [
+  { id: 'nw', x: b.x, y: b.y }, { id: 'ne', x: b.x + b.w, y: b.y },
+  { id: 'sw', x: b.x, y: b.y + b.h }, { id: 'se', x: b.x + b.w, y: b.y + b.h },
+];
+const OPP = { nw: 'se', ne: 'sw', sw: 'ne', se: 'nw' };
+
+/** ctx: metnin ölçüsü için (metin/numara köşeleri sınır kutusundan). */
+export function handles(s, ctx) {
   const k = KIND[s.type];
-  if (k === 'box') {
-    return [
-      { id: 'nw', x: s.x, y: s.y }, { id: 'ne', x: s.x + s.w, y: s.y },
-      { id: 'sw', x: s.x, y: s.y + s.h }, { id: 'se', x: s.x + s.w, y: s.y + s.h },
-    ];
-  }
+  if (k === 'box') return corners(s);
+  if (k === 'point' || k === 'path') return corners(bounds(ctx, s));
   if (k === 'line') {
     const out = [{ id: 'p1', x: s.x1, y: s.y1 }, { id: 'p2', x: s.x2, y: s.y2 }];
     if (s.head === 'curve' && s.cx != null) out.push({ id: 'c', x: s.cx, y: s.cy });
     return out;
   }
-  // ponytail: kalem/fosforlu/metin/numara yalnız taşınır; boyutları çubuktaki kalınlık /
-  // yazı boyutuyla değişir. Serbest çizimi ölçeklemek istenirse noktaları sınır kutusuna göre ölçekle.
   return [];
 }
 
 /** Tutamaç sürükleniyor. orig: sürükleme başındaki kopya, p: fare, shift: oranı kilitle. */
-export function dragHandle(s, id, p, orig, shift) {
-  if (KIND[s.type] === 'box') {
-    const opp = { nw: 'se', ne: 'sw', sw: 'ne', se: 'nw' }[id];
-    const a = handles(orig).find((h) => h.id === opp);
+export function dragHandle(s, id, p, orig, shift, ctx) {
+  if (KIND[s.type] === 'point') {
+    // Metin/numara: karşı köşe sabit, oranı bozmadan ölçeklenir (yazı boyu / rozet yarıçapı).
+    // ponytail: karşı köşeyi geçince aynalanmaz (metin aynalanamaz), özgün tarafta büyür; tutamaç
+    // imleçten kopar. Gerekirse karşı köşeyi geçerken sabit köşeyi değiştir.
+    const ob = bounds(ctx, orig);
+    const a = corners(ob).find((h) => h.id === OPP[id]);
+    const k = Math.max(4 / ob.h, Math.abs(p.x - a.x) / ob.w, Math.abs(p.y - a.y) / ob.h);
+    s.x = a.x + (orig.x - a.x) * k; s.y = a.y + (orig.y - a.y) * k;
+    if (s.type === 'text') s.size = Math.max(8, orig.size * k); else s.r = Math.max(6, orig.r * k);
+  } else if (KIND[s.type] === 'path') {
+    // Kalem/fosforlu: noktalar karşı köşeye göre ölçeklenir (Shift: oran korunur).
+    const ob = bounds(ctx, orig);
+    const a = corners(ob).find((h) => h.id === OPP[id]), c = corners(ob).find((h) => h.id === id);
+    let sx = (p.x - a.x) / (c.x - a.x || 1), sy = (p.y - a.y) / (c.y - a.y || 1);
+    if (shift) { const m = Math.max(Math.abs(sx), Math.abs(sy)); sx = Math.sign(sx || 1) * m; sy = Math.sign(sy || 1) * m; }
+    s.points = orig.points.map((q) => ({ x: a.x + (q.x - a.x) * sx, y: a.y + (q.y - a.y) * sy }));
+  } else if (KIND[s.type] === 'box') {
+    const a = handles(orig).find((h) => h.id === OPP[id]);
     Object.assign(s, rectFrom(a, shift ? constrain('box', a, p) : p));
   } else if (id === 'c') {
     s.cx = p.x; s.cy = p.y;

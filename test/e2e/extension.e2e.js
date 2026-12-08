@@ -332,6 +332,149 @@ test('seç ve düzenle: çiz → seç → köşeden büyüt → renk → sil →
   assert.equal(exported, 0, 'çıktıda seçim rengi yok');
 });
 
+test('E9: büyüteç gizlenen veriyi göremez — hangi sırayla çizilirse çizilsin çıktıda sır yok', { skip }, async () => {
+  const id = await evaluate(ext, `(async () => {
+    const c = new OffscreenCanvas(600, 400); const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 400); g.fillStyle = '#ff0000'; g.fillRect(220, 180, 160, 40); // "sır"
+    const b = await c.convertToBlob({ type: 'image/png' });
+    const dataUrl = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+    const { putShot } = await import('/shared/shot-store.js');
+    return putShot({ dataUrl, region: { x: 0, y: 0, w: 600, h: 400, vw: 600, vh: 400 }, sourceTitle: 'Sızıntı' });
+  })()`);
+  const ed = await open(`chrome-extension://${extId}/editor/editor.html?id=${id}`);
+  await until(() => evaluate(ed, `!!document.getElementById('annStage')?.classList.contains('active')`));
+  await call('Page.bringToFront', {}, ed);
+  await call('Emulation.setDeviceMetricsOverride', { width: 1000, height: 800, deviceScaleFactor: 1, mobile: false }, ed);
+  await sleep(300);
+  // ekran → görsel pikseli dönüşümü (tuval küçültülmüş olabilir)
+  const toScreen = (x, y) => evaluate(ed, `(() => { const c = document.getElementById('annCanvas'), r = c.getBoundingClientRect();
+    return [r.left + ${x} * r.width / c.width, r.top + ${y} * r.height / c.height]; })()`);
+  const mouse = async (type, x, y, extra = {}) => {
+    const [sx, sy] = await toScreen(x, y);
+    return call('Input.dispatchMouseEvent', { type, x: sx, y: sy, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...extra }, ed);
+  };
+  const drag = async (a, b) => { await mouse('mousePressed', ...a); await mouse('mouseMoved', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); await mouse('mouseMoved', ...b); await mouse('mouseReleased', ...b); };
+  const key = async (key, code, mods = 0) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, code, modifiers: mods, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : ({ Delete: 46 })[key] }, ed); };
+  const pixel = (x, y) => evaluate(ed, `[...document.getElementById('annCanvas').getContext('2d').getImageData(${x}, ${y}, 1, 1).data].slice(0, 3).join(',')`);
+
+  // Çıktıdaki (gönderilen/indirilen görsel) kırmızı piksel sayısı
+  const redOut = () => evaluate(ed, `(async () => {
+    const { annotatedDataUrl } = await import('/editor/annotate/annotate.js');
+    const img = new Image(); img.src = await annotatedDataUrl(); await img.decode();
+    const c = new OffscreenCanvas(img.width, img.height); const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, img.width, img.height).data;
+    let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 80 && d[i + 2] < 80) n++; return n;
+  })()`);
+  await evaluate(ed, `document.querySelector('.sw[data-color="#111111"]').click(), true`); // mercek halkası kırmızı olmasın
+  await key('z', 'KeyZ');
+  await drag([250, 150], [350, 250]);
+  assert.ok(await redOut() > 6400, 'kontrol: gizlemesiz büyüteç sırrı büyütür (ölçü bir şey görüyor)');
+  await key('b', 'KeyB');
+  await drag([210, 170], [390, 230]);                      // büyüteçten SONRA gizle
+  assert.equal(await redOut(), 0, 'gizleme sonra: büyütülmüş sır kutunun dışına taşmamalı');
+  await key('z', 'KeyZ', 2); await key('z', 'KeyZ', 2);    // ikisini de geri al
+  await key('b', 'KeyB');
+  await drag([210, 170], [390, 230]);                      // önce gizle
+  await key('z', 'KeyZ');
+  await drag([250, 150], [350, 250]);                      // sonra büyüteç
+  assert.equal(await redOut(), 0, 'büyüteç sonra: gizlemenin üstüne ham görsel basmamalı');
+  await key('s', 'KeyS');
+  await drag([200, 160], [400, 240]);                      // spot da gizlenmiş kaynaktan
+  assert.equal(await redOut(), 0, 'spot ışığı da sırrı geri getirmemeli');
+});
+
+test('üst üste şekiller: tekrar tık alttakini seçer, ] öne alır; Ctrl+= yakınlaştırır, çizim doğru yere düşer', { skip }, async () => {
+  const id = await evaluate(ext, `(async () => {
+    const c = new OffscreenCanvas(600, 400); const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 400);
+    const b = await c.convertToBlob({ type: 'image/png' });
+    const dataUrl = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+    const { putShot } = await import('/shared/shot-store.js');
+    return putShot({ dataUrl, region: { x: 0, y: 0, w: 600, h: 400, vw: 600, vh: 400 }, sourceTitle: 'Katman' });
+  })()`);
+  const ed = await open(`chrome-extension://${extId}/editor/editor.html?id=${id}`);
+  await until(() => evaluate(ed, `!!document.getElementById('annStage')?.classList.contains('active')`));
+  await call('Page.bringToFront', {}, ed);
+  await call('Emulation.setDeviceMetricsOverride', { width: 1000, height: 800, deviceScaleFactor: 1, mobile: false }, ed);
+  await sleep(300);
+  // ekran → görsel pikseli dönüşümü (tuval küçültülmüş olabilir)
+  const toScreen = (x, y) => evaluate(ed, `(() => { const c = document.getElementById('annCanvas'), r = c.getBoundingClientRect();
+    return [r.left + ${x} * r.width / c.width, r.top + ${y} * r.height / c.height]; })()`);
+  const mouse = async (type, x, y, extra = {}) => {
+    const [sx, sy] = await toScreen(x, y);
+    return call('Input.dispatchMouseEvent', { type, x: sx, y: sy, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...extra }, ed);
+  };
+  const drag = async (a, b) => { await mouse('mousePressed', ...a); await mouse('mouseMoved', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); await mouse('mouseMoved', ...b); await mouse('mouseReleased', ...b); };
+  const key = async (key, code, mods = 0) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, code, modifiers: mods, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : ({ Delete: 46 })[key] }, ed); };
+  const pixel = (x, y) => evaluate(ed, `[...document.getElementById('annCanvas').getContext('2d').getImageData(${x}, ${y}, 1, 1).data].slice(0, 3).join(',')`);
+
+  await key('r', 'KeyR');
+  await evaluate(ed, `document.querySelector('.opt[data-opt=fill][data-val=solid]').click(), document.querySelector('.sw[data-color="#ef4444"]').click(), true`); // ayarlar hatırlanır: açıkça kır
+  await drag([100, 100], [300, 250]);                      // A (kırmızı, dolu)
+  await drag([150, 150], [350, 300]);                      // B üstte, çizilince seçili
+  await key('v', 'KeyV');
+  await mouse('mousePressed', 200, 200); await mouse('mouseReleased', 200, 200); // seçili B'ye tekrar tık → A
+  await evaluate(ed, `document.querySelector('.sw[data-color="#3b82f6"]').click(), true`);
+  assert.equal(await pixel(120, 120), '59,130,246', 'alttaki A seçildi ve maviye döndü');
+  assert.equal(await pixel(330, 290), '239,68,68', 'üstteki B kırmızı kaldı');
+  assert.equal(await pixel(200, 200), '239,68,68', 'kesişimde B üstte');
+  await key(']', 'BracketRight');
+  assert.equal(await pixel(200, 200), '59,130,246', '] ile A öne geldi');
+
+  const w0 = await evaluate(ed, `document.getElementById('annCanvas').getBoundingClientRect().width`);
+  await key('=', 'Equal', 2);                              // Ctrl+=
+  const w1 = await evaluate(ed, `document.getElementById('annCanvas').getBoundingClientRect().width`);
+  assert.ok(Math.abs(w1 / w0 - 1.25) < 0.02, 'görünüm 1.25× büyüdü: ' + w0 + ' → ' + w1);
+  assert.equal(await evaluate(ed, `document.getElementById('zoomLabel').textContent`), Math.round(w1 / 6) + '%');
+  await key('l', 'KeyL');
+  await drag([420, 330], [560, 330]);
+  assert.notEqual(await pixel(490, 330), '255,255,255', 'yakınken çizgi doğru görsel noktasına çizildi');
+  await key('0', 'Digit0', 2);
+  assert.equal(await evaluate(ed, `document.getElementById('annCanvas').style.width`), '', 'Ctrl+0 sığdırdı');
+});
+
+test('spot ışığı dışarıyı karartır, büyüteç altındakini büyütür', { skip }, async () => {
+  const id = await evaluate(ext, `(async () => {
+    const c = new OffscreenCanvas(600, 400); const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 400); g.fillStyle = '#000'; g.fillRect(295, 195, 10, 10);
+    const b = await c.convertToBlob({ type: 'image/png' });
+    const dataUrl = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+    const { putShot } = await import('/shared/shot-store.js');
+    return putShot({ dataUrl, region: { x: 0, y: 0, w: 600, h: 400, vw: 600, vh: 400 }, sourceTitle: 'Spot' });
+  })()`);
+  const ed = await open(`chrome-extension://${extId}/editor/editor.html?id=${id}`);
+  await until(() => evaluate(ed, `!!document.getElementById('annStage')?.classList.contains('active')`));
+  await call('Page.bringToFront', {}, ed);
+  await call('Emulation.setDeviceMetricsOverride', { width: 1000, height: 800, deviceScaleFactor: 1, mobile: false }, ed);
+  await sleep(300);
+  // ekran → görsel pikseli dönüşümü (tuval küçültülmüş olabilir)
+  const toScreen = (x, y) => evaluate(ed, `(() => { const c = document.getElementById('annCanvas'), r = c.getBoundingClientRect();
+    return [r.left + ${x} * r.width / c.width, r.top + ${y} * r.height / c.height]; })()`);
+  const mouse = async (type, x, y, extra = {}) => {
+    const [sx, sy] = await toScreen(x, y);
+    return call('Input.dispatchMouseEvent', { type, x: sx, y: sy, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...extra }, ed);
+  };
+  const drag = async (a, b) => { await mouse('mousePressed', ...a); await mouse('mouseMoved', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); await mouse('mouseMoved', ...b); await mouse('mouseReleased', ...b); };
+  const key = async (key, code, mods = 0) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, code, modifiers: mods, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : ({ Delete: 46 })[key] }, ed); };
+  const pixel = (x, y) => evaluate(ed, `[...document.getElementById('annCanvas').getContext('2d').getImageData(${x}, ${y}, 1, 1).data].slice(0, 3).join(',')`);
+
+  await key('s', 'KeyS');
+  await drag([50, 50], [150, 150]);
+  assert.equal(await pixel(100, 100), '255,255,255', 'spot içi aydınlık');
+  const [dark] = (await pixel(500, 350)).split(',').map(Number);
+  assert.ok(dark > 80 && dark < 130, 'spot dışı kararır (beyazın ~%40\'ı): ' + dark);
+
+  await key('z', 'KeyZ');
+  await drag([250, 150], [350, 250]);                      // merkez 300,200 · 2×
+  assert.equal(await pixel(308, 200), '0,0,0', 'siyah kare 2× büyüdü (aslı 295-305 arası)');
+  assert.equal(await evaluate(ed, `!document.querySelector('[data-group=zlevel]').hidden`), true, 'büyütme seçenekleri görünür');
+  await evaluate(ed, `document.querySelector('.opt[data-opt=zlevel][data-val="4"]').click(), true`); // yeni şekil ayarı
+  await key('v', 'KeyV');
+  await mouse('mousePressed', 300, 230); await mouse('mouseReleased', 300, 230); // büyüteci seç
+  await evaluate(ed, `document.querySelector('.opt[data-opt=zlevel][data-val="4"]').click(), true`);
+  assert.equal(await pixel(316, 200), '0,0,0', '4×: kare 20 px → 40 px');
+});
+
 test('oturum yokken kanal listesi AUTH hatası verir', { skip }, async () => {
   const r = await send({ type: 'LIST_CHANNELS' });
   assert.ok(r.error, JSON.stringify(r));
