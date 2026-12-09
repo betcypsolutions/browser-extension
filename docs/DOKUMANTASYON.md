@@ -192,6 +192,11 @@ export AMO_JWT_ISSUER="user:..." AMO_JWT_SECRET="..."    # addons.mozilla.org �
 npm run release -- --dry-run     # yalnız kontrol
 npm run release                  # patch | minor | major | 1.2.3
 ```
+**Yayından önce Firefox'ta elle dene (5 dk):** e2e yalnız Chrome'da koşar; Firefox kurulumları `updates.json`
+canlıya çıktığı an kendiliğinden güncellenir ve AMO imzası geri alınamaz (hata = yeni sürüm). `about:debugging` →
+"Geçici eklenti yükle" → `src/manifest.json`; sırayla: yakala → kalem/yazı/yazı tipi menüsü → bulanıklaştır + gizle →
+tekerlekle yakınlaştır → kişiye gönder.
+
 `scripts/release.mjs` sırası:
 1. **Ön kontrol** (hiçbir şey değişmeden): `main` dalı, temiz ağaç, `origin`'le güncel, etiket yok,
    `gh` oturumu, AMO anahtarı → `npm run check` (test + lint).
@@ -300,6 +305,7 @@ Yeni LIVECHAT rolü eklerken: (A) `user.entity.ts` enum + migration, (B) MESSAGI
 ```bash
 npm test && npm run lint           # her değişiklikten sonra
 npm run test:e2e                   # gerçek Chrome'da uçtan uca (google-chrome ≥126; 4200/8796/8797/8798/3010/3999 boş)
+                                   # 3010 = lokal agent-api'nin de portu: açıksa test "3010 portu dolu" der — sunucuyu kapat ya da işin bitince koştur
 npm run build                      # dist/ altına src/'nin zip'i
 npm run release -- --dry-run       # yayına hazır mı? (hiçbir şey değiştirmez)
 npm run release                    # sürüm + imza + GitHub release + push (patch | minor | major | 1.2.3)

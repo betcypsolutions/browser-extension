@@ -65,6 +65,8 @@ npm run release -- --dry-run                    # yalnız kontrol: neyin eksik o
 npm run release                                 # patch (1.0.13 → 1.0.14); minor | major | 1.4.2
 ```
 
+**Önce Firefox'ta elle dene** (e2e yalnız Chrome'da; Firefox oto-güncellenir, AMO imzası geri alınmaz) — adımlar: `docs/DOKUMANTASYON.md` §6.
+
 Sıra (`scripts/release.mjs`):
 1. **Ön kontrol** — `main` dalı, temiz ağaç, `origin`'le güncel, etiket boş, `gh` oturumu, AMO anahtarı;
    sonra `npm run check` (test + lint). Biri tutmazsa **hiçbir şey değişmeden** durur.
