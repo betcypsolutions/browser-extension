@@ -26,7 +26,7 @@ test('pickEntry: ilk kayıt olduğu gibi; tabId bilinmiyorsa "aynı sekme" sayı
 });
 
 test('senderOrigin: tarayıcının verdiği origin; mesajdaki değil', () => {
-  assert.equal(senderOrigin({ origin: 'https://chat.cyp.world' }), 'https://chat.cyp.world');
+  assert.equal(senderOrigin({ origin: 'https://chat-panel.cypplus.com' }), 'https://chat-panel.cypplus.com');
   assert.equal(senderOrigin({ url: 'https://bo.cyp.zone/x?y=1' }), 'https://bo.cyp.zone'); // Firefox
   assert.equal(senderOrigin({ origin: 'null', url: 'nope' }), null);
 });

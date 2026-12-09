@@ -15,7 +15,7 @@ Herhangi bir sekmede/sayfada **ikon** veya **klavye kısayolu** ile ekran görü
 
 **Güvenlik:** oturum yalnız güvenilen panel adreslerinden okunur ve görsel yalnız onlara teslim edilir (Ayarlar → Ek adresler ile genişletilir).
 
-**API adresi otomatik:** Options boşsa, hangi panelde girişliysen (lokal `4200` → `3010`, prod `chat.cyp.world` → `chat-api.cyp.world`) o ortam otomatik seçilir. Token o panelden okunur (origin bazlı → lokal/prod karışmaz). Özel kurulumda Options'tan elle adres verilebilir.
+**API adresi otomatik:** Options boşsa, hangi panelde girişliysen (lokal `4200` → `3010`, prod `chat-panel.cypplus.com` → `chat-panel-api.cypplus.com`) o ortam otomatik seçilir. Token o panelden okunur (origin bazlı → lokal/prod karışmaz). Özel kurulumda Options'tan elle adres verilebilir.
 
 ## Kurulum (geliştirici modu)
 
@@ -64,6 +64,8 @@ export AMO_JWT_ISSUER="user:..." AMO_JWT_SECRET="..."   # addons.mozilla.org →
 npm run release -- --dry-run                    # yalnız kontrol: neyin eksik olduğunu listeler
 npm run release                                 # patch (1.0.13 → 1.0.14); minor | major | 1.4.2
 ```
+
+**Önce Firefox'ta elle dene** (e2e yalnız Chrome'da; Firefox oto-güncellenir, AMO imzası geri alınmaz) — adımlar: `docs/DOKUMANTASYON.md` §6.
 
 Sıra (`scripts/release.mjs`):
 1. **Ön kontrol** — `main` dalı, temiz ağaç, `origin`'le güncel, etiket boş, `gh` oturumu, AMO anahtarı;

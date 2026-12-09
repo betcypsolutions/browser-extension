@@ -5,7 +5,7 @@ import { readFrameAuth } from '../../src/background/auth.js';
 import { KEYS } from '../../src/shared/contract.js';
 import { jwt, fakePage } from '../helpers.js';
 
-const PANEL = 'https://chat.cyp.world';
+const PANEL = 'https://chat-panel.cypplus.com';
 const ALLOWED = [PANEL];
 
 test('izinsiz origin: hiçbir şey okunmaz (sahte token\'lı saldırgan sayfa)', () => {

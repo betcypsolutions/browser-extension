@@ -4,12 +4,76 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ulak — Ekran Görüntüsü</title>
-  <link rel="stylesheet" href="editor.css" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/header.css" />
+  <link rel="stylesheet" href="css/stage.css" />
+  <link rel="stylesheet" href="css/annotate.css" />
+  <link rel="stylesheet" href="css/picker.css" />
+  <link rel="stylesheet" href="css/overlay.css" />
 </head>
 <body>
+
+  <!-- İkonlar: tek çizgi ailesi (24 kutu, 1.75 çizgi) — ui.js icon() de bunları kullanır -->
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4.2-1L19 8.2a2.2 2.2 0 0 0-3.1-3.1L5 15.9 4 20z"/><path d="M14.3 6.7l3 3"/></symbol>
+    <symbol id="i-highlight" viewBox="0 0 24 24"><path d="M14.5 4.5l5 5-7.5 7.5H7.5V12.5z"/><path d="M7.5 17L4.5 20h5"/><path d="M13 20h7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19L18.5 5.5"/><path d="M9.5 5H19v9.5"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/></symbol>
+    <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="7"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2"/><path d="M12 5v14"/><path d="M9 19h6"/></symbol>
+    <symbol id="i-step" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.4 9.6L12.6 8v8"/></symbol>
+    <symbol id="i-redact" viewBox="0 0 24 24"><path d="M3.5 3.5l17 17"/><path d="M10.3 6.2A9 9 0 0 1 12 6c4.9 0 8.2 4.3 9.2 6a14.6 14.6 0 0 1-2.7 3.3M6.7 6.8C4.6 8.2 3.3 10.3 2.8 12c1 1.7 4.3 6 9.2 6a9.3 9.3 0 0 0 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-win-max" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 8.5h17"/></symbol>
+    <symbol id="i-win-restore" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="12" height="11" rx="2"/><path d="M8.5 8.5V6.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.5 3.5L10 14"/><path d="M20.5 3.5l-6.5 17-4-6.5-6.5-4z"/></symbol>
+    <symbol id="i-confirm" viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8.5 10.5l2.5 2.5 4.5-4.5"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
+    <symbol id="i-multi" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="12" height="12" rx="2"/><path d="M8.5 20.5H18a2.5 2.5 0 0 0 2.5-2.5V8.5"/></symbol>
+    <symbol id="i-spot" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2" stroke-dasharray="2.2 2.4"/><rect x="8" y="8.5" width="8" height="7" rx="1.5"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8M10.5 8v5M8 10.5h5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-blur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="1.6 2.4"/><circle cx="12" cy="12" r="4.5" stroke-dasharray="1.2 1.8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-ps-solid" viewBox="0 0 34 20"><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="2"/></symbol>
+    <symbol id="i-ps-brush" viewBox="0 0 34 20"><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="0.9"/><path d="M6 8.5c2-3 4-2.5 6 1.5s5 6 8 2" stroke-width="3.4"/></symbol>
+    <symbol id="i-ps-marker" viewBox="0 0 34 20"><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="4.2" stroke-linecap="square" stroke-linejoin="bevel" opacity="0.85"/></symbol>
+    <symbol id="i-ps-neon" viewBox="0 0 34 20"><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="6" opacity="0.28"/><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="1.6"/></symbol>
+    <symbol id="i-ps-dotted" viewBox="0 0 34 20"><path d="M2 12c4-8 7-8 10-2s6 8 10 1 7-6 10 0" stroke-width="2.8" stroke-dasharray="0.01 4.4"/></symbol>
+    <symbol id="i-corner-sharp" viewBox="0 0 24 24"><path d="M5 19V5h14"/></symbol>
+    <symbol id="i-corner-round" viewBox="0 0 24 24"><path d="M5 19v-7a7 7 0 0 1 7-7h7"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="M5.5 3.5l12.5 7-5.4 1.6-2.7 5.4z"/></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/></symbol>
+    <symbol id="i-fill-none" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/></symbol>
+    <symbol id="i-fill-soft" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3" fill="currentColor" fill-opacity=".3"/></symbol>
+    <symbol id="i-fill-solid" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3" fill="currentColor"/></symbol>
+    <symbol id="i-dash-solid" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="i-dash-dashed" viewBox="0 0 24 24"><path d="M4 12h3M10.5 12h3M17 12h3"/></symbol>
+    <symbol id="i-head-both" viewBox="0 0 24 24"><path d="M6 18L18 6"/><path d="M11 6h7v7"/><path d="M13 18H6v-7"/></symbol>
+    <symbol id="i-head-curve" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 13-13"/><path d="M13.5 3.5L18 6l-2.5 4.5"/></symbol>
+  </svg>
+
   <header>
-    <h1><span class="badge">📨</span> Ulak <span class="h1-sep">·</span> Ekran Görüntüsü</h1>
+    <div class="brand"><img class="badge" src="../icons/icon-48.png" alt=""><span class="brand-name">Ulak</span></div>
+    <ol class="steps" aria-label="Adımlar">
+      <li data-s="crop">Kırp</li>
+      <li data-s="ann">İşaretle</li>
+      <li data-s="pick">Gönder</li>
+    </ol>
     <span class="sub" id="sourceTitle"></span>
+    <button type="button" class="icon-btn" id="sizeBtn" data-size="normal" title="Pencereyi ekrana yay (M)" aria-label="Pencereyi ekrana yay"><svg class="i i-shrink" aria-hidden="true"><use href="#i-win-restore"/></svg><svg class="i i-grow" aria-hidden="true"><use href="#i-win-max"/></svg></button>
   </header>
 
   <main>
@@ -24,101 +88,209 @@
       </div>
     </section>
 
-    <!-- 2. İşaretle / bulanıklaştır -->
+    <!-- 2. İşaretle: üstte tek araç çubuğu, altında görsel (sahnenin tamamı görselin) -->
     <section class="stage" id="annStage">
-      <div class="ann-toolbar">
-        <div class="grp">
-          <button type="button" class="tool active" data-tool="pen" title="Kalem (P)">✏️</button>
-          <button type="button" class="tool" data-tool="highlight" title="Fosforlu kalem (H)">🖍️</button>
-          <button type="button" class="tool" data-tool="arrow" title="Ok (A)">↗</button>
-          <button type="button" class="tool" data-tool="rect" title="Dikdörtgen (R)">▭</button>
-          <button type="button" class="tool" data-tool="ellipse" title="Daire / elips (O)">◯</button>
-          <button type="button" class="tool" data-tool="text" title="Metin (T)">T</button>
-          <button type="button" class="tool" data-tool="step" title="Numaralı adım (1·2·3) (N)">①</button>
-          <button type="button" class="tool" data-tool="blur" title="Bulanıklaştır — hassas veriyi gizle (B)">🌫️</button>
+      <div class="dock" role="group" aria-label="İşaretleme araçları">
+        <div class="dock-group">
+          <button type="button" class="tool" data-tool="select" aria-pressed="false" aria-label="Seç ve düzenle (V)"><svg class="i" aria-hidden="true"><use href="#i-select"/></svg><span class="tip">Seç ve düzenle<kbd>V</kbd><small>Taşı · köşeden boyutlandır · Delete: sil</small></span></button>
+          <span class="dock-sep" aria-hidden="true"></span>
+          <button type="button" class="tool" data-tool="pen" aria-pressed="false" aria-label="Kalem (P)"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg><span class="tip">Kalem<kbd>P</kbd></span></button>
+          <button type="button" class="tool" data-tool="highlight" aria-pressed="false" aria-label="Fosforlu (H)"><svg class="i" aria-hidden="true"><use href="#i-highlight"/></svg><span class="tip">Fosforlu<kbd>H</kbd></span></button>
+          <button type="button" class="tool" data-tool="arrow" aria-pressed="false" aria-label="Ok (A)"><svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg><span class="tip">Ok<kbd>A</kbd><small>Shift: 45° açılar</small></span></button>
+          <button type="button" class="tool" data-tool="line" aria-pressed="false" aria-label="Düz çizgi (L)"><svg class="i" aria-hidden="true"><use href="#i-line"/></svg><span class="tip">Düz çizgi<kbd>L</kbd><small>Shift: 45° açılar</small></span></button>
+          <button type="button" class="tool" data-tool="rect" aria-pressed="false" aria-label="Kutu (R)"><svg class="i" aria-hidden="true"><use href="#i-rect"/></svg><span class="tip">Kutu<kbd>R</kbd><small>Shift: kare</small></span></button>
+          <button type="button" class="tool" data-tool="ellipse" aria-pressed="false" aria-label="Daire (O)"><svg class="i" aria-hidden="true"><use href="#i-ellipse"/></svg><span class="tip">Daire<kbd>O</kbd><small>Shift: tam daire</small></span></button>
+          <button type="button" class="tool" data-tool="text" aria-pressed="false" aria-label="Metin (T)"><svg class="i" aria-hidden="true"><use href="#i-text"/></svg><span class="tip">Metin<kbd>T</kbd><small>Çift tık: düzenle · sürükle: taşı · köşeden: büyüt</small></span></button>
+          <button type="button" class="tool" data-tool="step" aria-pressed="false" aria-label="Numaralı adım (N)"><svg class="i" aria-hidden="true"><use href="#i-step"/></svg><span class="tip">Numaralı adım<kbd>N</kbd></span></button>
+          <button type="button" class="tool" data-tool="redact" aria-pressed="false" aria-label="Gizle (B)"><svg class="i" aria-hidden="true"><use href="#i-redact"/></svg><span class="tip">Gizle<kbd>B</kbd><small>Düz kutu, geri okunamaz</small></span></button>
+          <button type="button" class="tool" data-tool="spot" aria-pressed="false" aria-label="Spot ışığı (S)"><svg class="i" aria-hidden="true"><use href="#i-spot"/></svg><span class="tip">Spot ışığı<kbd>S</kbd><small>Seçtiğin alan dışı kararır</small></span></button>
+          <button type="button" class="tool" data-tool="zoom" aria-pressed="false" aria-label="Büyüteç (Z)"><svg class="i" aria-hidden="true"><use href="#i-zoom"/></svg><span class="tip">Büyüteç<kbd>Z</kbd><small>Altındakini büyütür · Shift: tam daire</small></span></button>
+          <button type="button" class="tool" data-tool="blur" aria-pressed="false" aria-label="Bulanıklaştır (U)"><svg class="i" aria-hidden="true"><use href="#i-blur"/></svg><span class="tip">Bulanıklaştır<kbd>U</kbd><small>Arka planı yumuşatır · hassas veri için Gizle</small></span></button>
         </div>
-        <div class="grp">
-          <button type="button" class="sw active" data-color="#ef4444" style="background:#ef4444"></button>
-          <button type="button" class="sw" data-color="#f59e0b" style="background:#f59e0b"></button>
-          <button type="button" class="sw" data-color="#22c55e" style="background:#22c55e"></button>
-          <button type="button" class="sw" data-color="#3b82f6" style="background:#3b82f6"></button>
-          <button type="button" class="sw" data-color="#111111" style="background:#111111"></button>
-          <button type="button" class="sw" data-color="#ffffff" style="background:#ffffff"></button>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <div class="dock-group">
+          <button type="button" class="tool-btn" id="undoBtn" aria-label="Geri al"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg><span class="tip">Geri al<kbd>Ctrl Z</kbd></span></button>
+          <button type="button" class="tool-btn" id="redoBtn" aria-label="İleri al"><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg><span class="tip">İleri al<kbd>Ctrl ⇧ Z</kbd></span></button>
+          <button type="button" class="tool-btn" id="zoomOutBtn" aria-label="Uzaklaştır"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg><span class="tip">Uzaklaştır<kbd>Ctrl −</kbd></span></button>
+          <button type="button" class="zoom-label" id="zoomLabel" aria-label="Yakınlık — tıkla: sığdır">100%<span class="tip">Sığdır<kbd>Ctrl 0</kbd><small>Tekerlek: yakınlaş · Boşluk+sürükle: kaydır</small></span></button>
+          <button type="button" class="tool-btn" id="zoomInBtn" aria-label="Yakınlaştır"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="tip">Yakınlaştır<kbd>Ctrl +</kbd></span></button>
+          <button type="button" class="tool-btn" id="annFullBtn" aria-label="Tam ekran"><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg><span class="tip">Tam ekran<kbd>F</kbd></span></button>
         </div>
-        <div class="grp">
-          <button type="button" class="w" data-w="1" title="İnce"><span class="dot"></span></button>
-          <button type="button" class="w active" data-w="2" title="Orta"><span class="dot"></span></button>
-          <button type="button" class="w" data-w="3.5" title="Kalın"><span class="dot"></span></button>
-        </div>
-        <span class="sep"></span>
-        <button type="button" class="icon-btn" id="annFullBtn" title="Tam ekran önizle (F)">⛶</button>
-        <button type="button" class="icon-btn" id="undoBtn" title="Geri al (Ctrl+Z)">↶</button>
-        <button type="button" class="icon-btn" id="redoBtn" title="İleri al (Ctrl+Shift+Z · Ctrl+Y)">↷</button>
       </div>
+      <!-- Seçili aracın / şeklin ayarları: yalnız ona uyan gruplar görünür (annotate/options.js) -->
+      <div class="dock dock-sub" role="group" aria-label="Seçenekler">
+        <div class="dock-group swatches" data-group="color" aria-label="Renk">
+          <button type="button" class="sw" data-color="#ef4444" style="--c:#ef4444" aria-pressed="false" aria-label="Kırmızı" title="Kırmızı"></button>
+          <button type="button" class="sw" data-color="#f59e0b" style="--c:#f59e0b" aria-pressed="false" aria-label="Turuncu" title="Turuncu"></button>
+          <button type="button" class="sw" data-color="#facc15" style="--c:#facc15" aria-pressed="false" aria-label="Sarı" title="Sarı"></button>
+          <button type="button" class="sw" data-color="#22c55e" style="--c:#22c55e" aria-pressed="false" aria-label="Yeşil" title="Yeşil"></button>
+          <button type="button" class="sw" data-color="#3b82f6" style="--c:#3b82f6" aria-pressed="false" aria-label="Mavi" title="Mavi"></button>
+          <button type="button" class="sw" data-color="#a855f7" style="--c:#a855f7" aria-pressed="false" aria-label="Mor" title="Mor"></button>
+          <button type="button" class="sw" data-color="#111111" style="--c:#111111" aria-pressed="false" aria-label="Siyah" title="Siyah"></button>
+          <button type="button" class="sw" data-color="#ffffff" style="--c:#ffffff" aria-pressed="false" aria-label="Beyaz" title="Beyaz"></button>
+          <label class="sw sw-custom" title="Özel renk"><input type="color" id="customColor" value="#4de3ff" aria-label="Özel renk"></label>
+        </div>
+        <div class="dock-group widths" data-group="wm" aria-label="Kalınlık">
+          <button type="button" class="w" data-w="1" aria-pressed="false" aria-label="İnce" title="İnce"><span class="dot"></span></button>
+          <button type="button" class="w" data-w="2" aria-pressed="false" aria-label="Orta" title="Orta"><span class="dot"></span></button>
+          <button type="button" class="w" data-w="3.5" aria-pressed="false" aria-label="Kalın" title="Kalın"><span class="dot"></span></button>
+          <button type="button" class="w" data-w="5.5" aria-pressed="false" aria-label="Çok kalın" title="Çok kalın"><span class="dot"></span></button>
+        </div>
+        <div class="dock-group" data-group="pstyle" aria-label="Kalem çeşidi">
+          <button type="button" class="opt" data-opt="pstyle" data-val="solid" aria-pressed="false" aria-label="Düz kalem" title="Düz kalem"><svg class="i" aria-hidden="true"><use href="#i-ps-solid"/></svg></button>
+          <button type="button" class="opt" data-opt="pstyle" data-val="brush" aria-pressed="false" aria-label="Fırça — hızlı çizilen yer incelir" title="Fırça — hızlı çizilen yer incelir"><svg class="i" aria-hidden="true"><use href="#i-ps-brush"/></svg></button>
+          <button type="button" class="opt" data-opt="pstyle" data-val="marker" aria-pressed="false" aria-label="Keçeli kalem" title="Keçeli kalem"><svg class="i" aria-hidden="true"><use href="#i-ps-marker"/></svg></button>
+          <button type="button" class="opt" data-opt="pstyle" data-val="neon" aria-pressed="false" aria-label="Neon" title="Neon"><svg class="i" aria-hidden="true"><use href="#i-ps-neon"/></svg></button>
+          <button type="button" class="opt" data-opt="pstyle" data-val="dotted" aria-pressed="false" aria-label="Noktalı" title="Noktalı"><svg class="i" aria-hidden="true"><use href="#i-ps-dotted"/></svg></button>
+        </div>
+        <div class="dock-group" data-group="fill" aria-label="Dolgu">
+          <button type="button" class="opt" data-opt="fill" data-val="none" aria-pressed="false" aria-label="İçi boş" title="İçi boş"><svg class="i" aria-hidden="true"><use href="#i-fill-none"/></svg></button>
+          <button type="button" class="opt" data-opt="fill" data-val="soft" aria-pressed="false" aria-label="Yarı saydam dolgu" title="Yarı saydam dolgu"><svg class="i" aria-hidden="true"><use href="#i-fill-soft"/></svg></button>
+          <button type="button" class="opt" data-opt="fill" data-val="solid" aria-pressed="false" aria-label="Dolu" title="Dolu"><svg class="i" aria-hidden="true"><use href="#i-fill-solid"/></svg></button>
+        </div>
+        <div class="dock-group" data-group="corner" aria-label="Köşe">
+          <button type="button" class="opt" data-opt="corner" data-val="sharp" aria-pressed="false" aria-label="Keskin köşe" title="Keskin köşe"><svg class="i" aria-hidden="true"><use href="#i-corner-sharp"/></svg></button>
+          <button type="button" class="opt" data-opt="corner" data-val="round" aria-pressed="false" aria-label="Yuvarlak köşe" title="Yuvarlak köşe"><svg class="i" aria-hidden="true"><use href="#i-corner-round"/></svg></button>
+        </div>
+        <div class="dock-group" data-group="dash" aria-label="Çizgi">
+          <button type="button" class="opt" data-opt="dash" data-val="solid" aria-pressed="false" aria-label="Düz çizgi" title="Düz çizgi"><svg class="i" aria-hidden="true"><use href="#i-dash-solid"/></svg></button>
+          <button type="button" class="opt" data-opt="dash" data-val="dashed" aria-pressed="false" aria-label="Kesik çizgi" title="Kesik çizgi"><svg class="i" aria-hidden="true"><use href="#i-dash-dashed"/></svg></button>
+        </div>
+        <div class="dock-group" data-group="head" aria-label="Ok tipi">
+          <button type="button" class="opt" data-opt="head" data-val="end" aria-pressed="false" aria-label="Tek uçlu ok" title="Tek uçlu ok"><svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <button type="button" class="opt" data-opt="head" data-val="both" aria-pressed="false" aria-label="Çift uçlu ok" title="Çift uçlu ok"><svg class="i" aria-hidden="true"><use href="#i-head-both"/></svg></button>
+          <button type="button" class="opt" data-opt="head" data-val="curve" aria-pressed="false" aria-label="Eğri ok — ortadaki noktadan bük" title="Eğri ok — ortadaki noktadan bük"><svg class="i" aria-hidden="true"><use href="#i-head-curve"/></svg></button>
+        </div>
+        <div class="dock-group pop-group" data-group="tfont" aria-label="Yazı tipi">
+          <button type="button" class="pop-trigger" id="fontTrigger" popovertarget="fontMenu" aria-haspopup="menu" title="Yazı tipi"><span class="pop-label" id="fontLabel">Düz</span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+          <div class="pop-menu" id="fontMenu" role="menu" popover>
+            <button type="button" class="opt font-item tf-sans" data-opt="tfont" data-val="sans" aria-pressed="false" role="menuitemradio">Düz</button>
+            <button type="button" class="opt font-item tf-serif" data-opt="tfont" data-val="serif" aria-pressed="false" role="menuitemradio">Zarif</button>
+            <button type="button" class="opt font-item tf-mono" data-opt="tfont" data-val="mono" aria-pressed="false" role="menuitemradio">Daktilo</button>
+            <button type="button" class="opt font-item tf-hand" data-opt="tfont" data-val="hand" aria-pressed="false" role="menuitemradio">El yazısı</button>
+            <button type="button" class="opt font-item tf-round" data-opt="tfont" data-val="round" aria-pressed="false" role="menuitemradio">Yuvarlak</button>
+            <button type="button" class="opt font-item tf-head" data-opt="tfont" data-val="head" aria-pressed="false" role="menuitemradio">Başlık</button>
+            <button type="button" class="opt font-item tf-script" data-opt="tfont" data-val="script" aria-pressed="false" role="menuitemradio">Süslü</button>
+            <button type="button" class="opt font-item tf-friendly" data-opt="tfont" data-val="friendly" aria-pressed="false" role="menuitemradio">Samimi</button>
+          </div>
+        </div>
+        <div class="dock-group" data-group="zlevel" aria-label="Büyütme">
+          <button type="button" class="opt" data-opt="zlevel" data-val="2" aria-pressed="false" title="2 kat büyüt">2×</button>
+          <button type="button" class="opt" data-opt="zlevel" data-val="3" aria-pressed="false" title="3 kat büyüt">3×</button>
+          <button type="button" class="opt" data-opt="zlevel" data-val="4" aria-pressed="false" title="4 kat büyüt">4×</button>
+        </div>
+        <div class="dock-group" data-group="blevel" aria-label="Bulanıklık">
+          <button type="button" class="opt" data-opt="blevel" data-val="s" aria-pressed="false" aria-label="Hafif bulanık" title="Hafif bulanık"><span class="opt-txt">Hafif</span></button>
+          <button type="button" class="opt" data-opt="blevel" data-val="m" aria-pressed="false" aria-label="Orta bulanık" title="Orta bulanık"><span class="opt-txt">Orta</span></button>
+          <button type="button" class="opt" data-opt="blevel" data-val="l" aria-pressed="false" aria-label="Güçlü bulanık" title="Güçlü bulanık"><span class="opt-txt">Güçlü</span></button>
+        </div>
+        <div class="dock-group" data-group="sstyle" aria-label="Dışarısı">
+          <button type="button" class="opt" data-opt="sstyle" data-val="dim" aria-pressed="false" aria-label="Dışarısı kararır" title="Dışarısı kararır"><span class="opt-txt">Karart</span></button>
+          <button type="button" class="opt" data-opt="sstyle" data-val="blur" aria-pressed="false" aria-label="Dışarısı bulanıklaşır" title="Dışarısı bulanıklaşır"><span class="opt-txt">Bulanık</span></button>
+        </div>
+        <div class="dock-group" data-group="alpha" aria-label="Saydamlık">
+          <button type="button" class="opt" data-opt="alpha" data-val="1" aria-pressed="false" aria-label="Tam opak" title="Tam opak"><span class="opt-txt">100%</span></button>
+          <button type="button" class="opt" data-opt="alpha" data-val="0.7" aria-pressed="false" aria-label="%70 opak" title="%70 opak"><span class="opt-txt">70%</span></button>
+          <button type="button" class="opt" data-opt="alpha" data-val="0.4" aria-pressed="false" aria-label="%40 opak" title="%40 opak"><span class="opt-txt">40%</span></button>
+        </div>
+        <div class="dock-group" data-group="tsize" aria-label="Yazı boyutu">
+          <button type="button" class="opt" data-opt="tsize" data-val="s" aria-pressed="false" aria-label="Küçük yazı" title="Küçük yazı"><span class="ta ta-s">A</span></button>
+          <button type="button" class="opt" data-opt="tsize" data-val="m" aria-pressed="false" aria-label="Orta yazı" title="Orta yazı"><span class="ta ta-m">A</span></button>
+          <button type="button" class="opt" data-opt="tsize" data-val="l" aria-pressed="false" aria-label="Büyük yazı" title="Büyük yazı"><span class="ta ta-l">A</span></button>
+          <button type="button" class="opt" data-opt="tsize" data-val="xl" aria-pressed="false" aria-label="Çok büyük yazı" title="Çok büyük yazı"><span class="ta ta-xl">A</span></button>
+        </div>
+        <div class="dock-group" data-group="tstyle" aria-label="Yazı stili">
+          <button type="button" class="opt" data-opt="tstyle" data-val="outline" aria-pressed="false" aria-label="Konturlu — her zeminde okunur" title="Konturlu — her zeminde okunur"><span class="ta ts-outline">Aa</span></button>
+          <button type="button" class="opt" data-opt="tstyle" data-val="label" aria-pressed="false" aria-label="Etiket — renkli zemin" title="Etiket — renkli zemin"><span class="ta ts-label">Aa</span></button>
+          <button type="button" class="opt" data-opt="tstyle" data-val="plain" aria-pressed="false" aria-label="Sade" title="Sade"><span class="ta ts-plain">Aa</span></button>
+        </div>
+        <div class="dock-group dock-hint" data-group="hint-redact">Sürükle: örter · kutuya tıkla: kaldırır</div>
+        <div class="dock-group dock-hint" data-group="hint-blur">Sürükle: o alan bulanıklaşır · hassas veri için Gizle (B)</div>
+        <div class="dock-group dock-hint" data-group="hint-spot">Sürükle: o alan net kalır, gerisi kararır ya da bulanıklaşır</div>
+        <div class="dock-group dock-hint" data-group="hint-select">Tıkla: seç · tekrar tıkla: alttakini seç · Delete: sil · Ctrl+D: çoğalt · [ ] arkaya/öne</div>
+      </div>
+
       <div class="canvas-bg"><canvas id="annCanvas"></canvas></div>
+
+      <div class="mask-float" id="maskCard" hidden>
+        <div class="mask-info" id="maskInfo" hidden>
+          <svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>
+          <span id="maskText"></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="maskClearBtn" title="Otomatik gizlemeleri kaldır (Ctrl+Z ile geri gelir)">Kaldır</button>
+        </div>
+      </div>
     </section>
 
-    <!-- 3. Sohbet seç -->
+    <!-- 3. Sohbet seç: solda ne gidecek, sağda nereye -->
     <section class="stage" id="pickStage">
       <div class="picker">
-        <div class="preview">
-          <img id="previewImg" alt="kırpılmış" title="Büyütmek için tıkla" />
-          <div class="meta" id="previewMeta"></div>
-          <div class="prev-actions">
-            <button type="button" class="btn btn-ghost btn-sm" id="fullBtn" title="Tam ekran önizle (F)">⛶ Tam ekran</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="copyBtn" title="Panoya kopyala (Ctrl+C)">⧉ Kopyala</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="dlBtn" title="Bilgisayara indir (Ctrl+S)">⭳ İndir</button>
+        <div class="pick-left">
+          <h2 class="panel-title">Görsel</h2>
+          <div class="preview">
+            <img id="previewImg" alt="gönderilecek görsel" title="Büyütmek için tıkla" />
+            <div class="prev-row">
+              <div class="meta" id="previewMeta"></div>
+              <div class="prev-actions">
+                <button type="button" class="btn btn-quiet btn-sm" id="fullBtn" title="Tam ekran önizle (F)"><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg><span class="lbl">Tam ekran</span></button>
+                <button type="button" class="btn btn-quiet btn-sm" id="copyBtn" title="Panoya kopyala (Ctrl+C)"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span class="lbl">Kopyala</span></button>
+                <button type="button" class="btn btn-quiet btn-sm" id="dlBtn" title="Bilgisayara indir (Ctrl+S)"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">İndir</span></button>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div class="field">
-          <input class="text" id="caption" type="text" placeholder="İsteğe bağlı not ekle (görselle birlikte gider)…" autocomplete="off" maxlength="2000" />
-        </div>
-
-        <label class="diag-row">
-          <input type="checkbox" id="diagToggle" />
-          <span class="switch"></span>
-          <span>Tanı bilgisi ekle <span class="chip" id="diagInfo"></span></span>
-        </label>
-
-        <div class="pick-tools">
-          <div class="seg" id="modeSeg" role="group" aria-label="Gönderim modu">
-            <button type="button" data-mode="confirm" class="active" title="Görsel sohbet kutusuna düşer, göndermeden önce sen onaylarsın">✏️ Sohbette onayla</button>
-            <button type="button" data-mode="direct" title="Seçince anında gönderilir">⚡ Direkt gönder</button>
+          <div class="field">
+            <input class="text" id="caption" type="text" placeholder="Not ekle (isteğe bağlı, görselle birlikte gider)" autocomplete="off" maxlength="2000" />
           </div>
-          <button type="button" class="multi-toggle" id="multiToggle" title="Birden fazla sohbete gönder">⊕ Çoklu seç</button>
+
+          <label class="diag-row">
+            <input type="checkbox" id="diagToggle" />
+            <span class="switch"></span>
+            <span>Tanı bilgisi ekle <span class="chip" id="diagInfo"></span></span>
+          </label>
         </div>
 
-        <div class="field search">
-          <input class="text" id="search" type="text" placeholder="Sohbet ara…" autocomplete="off" />
-        </div>
+        <div class="pick-right">
+          <h2 class="panel-title">Sohbete gönder</h2>
+          <div class="pick-tools">
+            <div class="seg" id="modeSeg" role="group" aria-label="Gönderim modu">
+              <button type="button" data-mode="confirm" class="active" title="Görsel sohbet kutusuna düşer, göndermeden önce sen onaylarsın"><svg class="i" aria-hidden="true"><use href="#i-confirm"/></svg>Sohbette onayla</button>
+              <button type="button" data-mode="direct" title="Seçince anında gönderilir"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg>Direkt gönder</button>
+            </div>
+            <button type="button" class="multi-toggle" id="multiToggle" title="Birden fazla sohbete gönder"><svg class="i" aria-hidden="true"><use href="#i-multi"/></svg><span class="lbl">Çoklu seç</span></button>
+          </div>
 
-        <div class="chat-list" id="chatList"><div class="empty">Yükleniyor…</div></div>
+          <div class="field search">
+            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+            <input class="text" id="search" type="text" placeholder="Kişi, grup ya da şube ara" autocomplete="off" />
+          </div>
+
+          <div class="chat-list" id="chatList"><div class="empty">Yükleniyor…</div></div>
+        </div>
       </div>
     </section>
   </main>
 
   <footer id="cropFooter">
-    <span class="hint">Göndermek istediğin alanı sürükleyerek seç. Seçmezsen tüm görüntü gönderilir.</span>
+    <span class="hint">Göndermek istediğin alanı sürükleyerek seç. Seçmezsen görüntünün tamamı kullanılır.</span>
     <button class="btn btn-ghost" id="cancelBtn">İptal</button>
-    <button class="btn btn-primary" id="cropBtn" title="Enter">Kırp ve devam →</button>
+    <button class="btn btn-primary" id="cropBtn" title="Enter"><span class="lbl">Kırp ve devam</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
   </footer>
   <footer id="annFooter" style="display:none">
     <span class="hint" id="annHint">İşaretle, gizle — sonra indir, kopyala ya da sohbete gönder.</span>
-    <button class="btn btn-ghost" id="annCancelBtn">İptal</button>
-    <button class="btn btn-ghost" id="annCopyBtn" title="Panoya kopyala (Ctrl+C)">⧉ Kopyala</button>
-    <button class="btn btn-ghost" id="annDlBtn" title="Bilgisayara indir (Ctrl+S)">⭳ İndir</button>
-    <button class="btn btn-primary" id="annNextBtn" title="Enter">Sohbete gönder →</button>
+    <button class="btn btn-quiet" id="annCancelBtn">İptal</button>
+    <button class="btn btn-ghost" id="annCopyBtn" title="Panoya kopyala (Ctrl+C)"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span class="lbl">Kopyala</span></button>
+    <button class="btn btn-ghost" id="annDlBtn" title="Bilgisayara indir (Ctrl+S)"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">İndir</span></button>
+    <button class="btn btn-primary" id="annNextBtn" title="Enter"><span class="lbl">Sohbete gönder</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
   </footer>
   <footer id="pickFooter" style="display:none">
     <span class="hint" id="pickHint">Bir sohbete tıkla → kutuya düşsün, sohbette onayla.</span>
-    <button class="btn btn-ghost" id="backBtn">← Geri</button>
+    <button class="btn btn-ghost" id="backBtn"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><span class="lbl">Geri</span></button>
     <button class="btn btn-primary" id="sendSelBtn" style="display:none">Seçilenlere gönder</button>
   </footer>
 
   <div class="lightbox" id="lightbox">
     <img id="lightboxImg" alt="tam ekran önizleme" />
-    <button type="button" class="lightbox-close" id="lightboxClose" title="Kapat (Esc)">✕</button>
+    <button type="button" class="lightbox-close" id="lightboxClose" title="Kapat (Esc)" aria-label="Kapat"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
     <div class="lightbox-hint">Görsele tıkla: gerçek boyut ↔ sığdır · Esc: kapat</div>
   </div>
 
@@ -128,7 +300,7 @@
   <template id="tplPermOverlay"><b>Erişim izni gerekiyor</b><br>Uzantının gömülü sohbet penceresinden oturumu okuyabilmesi için <b>tüm sitelere erişim</b> izni gerekir (Firefox bunu kurulumda otomatik vermez).<div class="act"><button class="btn" id="grantBtn">İzin Ver</button></div></template>
   <template id="tplLoginOverlay">Oturum bulunamadı. Chat uygulamasında (panel veya gömülü embed) giriş yaptığından emin ol, sonra tekrar dene.<br><small>Görseli yine de <b>İndir</b> ya da <b>Kopyala</b> ile alabilirsin.</small></template>
   <template id="tplPermInline"><div class="empty"><b>Erişim izni gerekiyor</b><br>Sohbete gönderebilmek için uzantıya <b>tüm sitelere erişim</b> izni ver.<div class="act"><button class="btn" id="grantBtnInline">İzin Ver</button></div><small>İzin vermeden de görseli <b>İndir</b> ya da <b>Kopyala</b> ile alabilirsin.</small></div></template>
-  <template id="tplLoginInline"><div class="empty"><b>Oturum bulunamadı</b><br>Sohbete göndermek için chat uygulamasında giriş yap, sonra <button class="btn btn-ghost btn-sm" id="retryChannels">Yenile</button><br><small>Giriş yapmadan da görseli <b>⭳ İndir</b> ya da <b>⧉ Kopyala</b> ile alabilirsin.</small></div></template>
+  <template id="tplLoginInline"><div class="empty"><b>Oturum bulunamadı</b><br>Sohbete göndermek için chat uygulamasında giriş yap, sonra <button class="btn btn-ghost btn-sm" id="retryChannels">Yenile</button><br><small>Giriş yapmadan da görseli <b>İndir</b> ya da <b>Kopyala</b> ile alabilirsin.</small></div></template>
   <script type="module" src="main.js"></script>
 </body>
 </html>

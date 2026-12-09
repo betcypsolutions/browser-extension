@@ -21,7 +21,7 @@ eylemi İndir olur.
 **Nerede çalışır:** Chrome, Edge (MV3 service_worker) ve Firefox (MV3 event page).
 
 **İki kullanım senaryosu:**
-1. **Standalone panel:** kullanıcı `chat.cyp.world` panelinde girişli.
+1. **Standalone panel:** kullanıcı `chat-panel.cypplus.com` panelinde girişli.
 2. **Gömülü (embed):** chat, başka bir sisteme (ör. `bo.cyp.zone`) iframe olarak
    gömülü; kullanıcı oraya `messaging-sso` ile girmiş.
 
@@ -51,15 +51,25 @@ src/                      ← tarayıcıya doğrudan yüklenir, imzalanır, zip'
     main.js               yalnız bağlar: ikon/kısayol/menü + mesaj yönlendirme
     capture.js            bölge / tam sayfa yakalama → editörü açar
     auth.js · auth-rules.js   oturum çözümü (token + API), izinli origin kontrolü
-    chat-api.js           backend çağrıları (kanal listesi, yükle + gönder)
+    chat-api.js           backend çağrıları (kanal + kişi listesi, kendi DM'ini aç, yükle + gönder)
     handoff.js            panele teslim ("sohbette onayla"), sohbeti açma
     state.js · notify.js
   content/                içerik scriptleri (modül OLAMAZ — kendi kendine yeterli)
     token-relay.js        panel frame'inden token'ı arka plana iletir
     collector.js          MAIN dünya: console/hata/ağ tamponu ("Tanı bilgisi")
-  editor/                 yakala sonrası açılan pencere
-    editor.html/.css · main.js · crop.js · crop-math.js · annotate.js
-    picker.js · lightbox.js · output.js · diag.js · ui.js · state.js
+  editor/                 yakala sonrası kendi penceresinde açılan editör
+    editor.html · main.js (giriş, kısayollar) · ui.js · state.js
+    crop.js · crop-math.js · lightbox.js · output.js · diag.js · window-fit.js
+    css/                  base · header · stage · annotate · picker · overlay (ekran ekran)
+    fonts/                editörün yazı tipleri (woff2, latin + latin-ext, OFL.txt): her makinede
+                          aynı görünsün diye eklentinin içinde; fonts.css ↔ shapes.js FONTS
+    annotate/             işaretleme: annotate.js (araç + fare + seçim) · options.js (alt çubuk
+                          ayarları, FOR tablosu, hatırlama) · view-zoom.js (fotoğrafı
+                          yakınlaştırma; yalnız görünüm) · shapes.js (her şeklin
+                          çizimi + yakalanması — yeni şekil tipi buraya) · history.js
+                          (geri/ileri al) · text-input.js
+    picker/               sohbete gönder: picker.js (ekran) · channels.js (sohbet verisi)
+                          · send.js (gönderim)
   options/                ayarlar (API adresi + ek güvenilen panel adresleri)
   icons/
 test/                     node --test (bağımlılık yok) — sözleşme, manifest, oturum, kırpma kilitleri
@@ -114,13 +124,23 @@ iki manifest elle eşitleniyordu. Klasör = paket olunca liste ayrışamaz.
    **Kalite:** görüntü her aşamada KAYIPSIZ PNG. Arka plandan editöre IndexedDB ile taşınır
    (`storage.session`'ın 10 MB kotası tam sayfayı JPEG'e zorluyordu). Kırpma tam piksele
    oturtulur (`crop-math.js`) → bire bir kopya, yeniden örnekleme bulanıklığı yok.
-3. Editör penceresi (`editor/editor.html`): **işaretleme** (kalem/fosforlu/ok/dikdörtgen/daire/**metin
+3. Editör penceresi (`editor/editor.html`; normal boyutta açılır; ekrana yaymak kullanıcının seçimi: başlıktaki düğme ya da M; boyut HATIRLANMAZ, her açılış normal — `editor/window-fit.js`): **işaretleme** (kalem/fosforlu/ok/dikdörtgen/daire/**metin
    "T"**/numaralı adım/**blur**) + renk + kalınlık + undo/redo. **Tam ekran** (gerçek tam ekran — Fullscreen API; görsele tıkla = 1:1 boyut) / **Kopyala** / **İndir**.
    Kısayollar: Ctrl+Z / Ctrl+Shift+Z · araç harfleri (P H A R O T N B) · F tam ekran ·
    Ctrl+C kopyala · Ctrl+S indir · Enter devam.
 4. **Sohbet seç:**
    - Liste **checkbox'sız**; sağ üstte **⊕ Çoklu seç**.
    - Mod: **✏️ Sohbette onayla** (varsayılan, tekli) / **⚡ Direkt gönder** — son seçim hatırlanır. Çoklu hep direkt.
+   - Bölümler: **Son · Kişiler · Gruplar · Şube hatları** (`picker/channels.js buildTargets`).
+
+### 4.2b Gönderim hedefleri (KONTRATLAR E10)
+`LIST_CHANNELS` = `GET /api/channels` + `GET /api/users` (paralel; kişi listesi alınamazsa `[]`).
+- **DM yalnız üyesi olduğum** (`sendableChannels`): sunucu super_admin'e gözetim için BÜTÜN DM'leri
+  döndürür; eklenti onları hedef yapmaz. Kim olduğum bilinmiyorsa hiç DM ve kişi yok.
+- **Kişi** seçilince hedef **kendi DM'im**: varsa o kanal, yoksa `OPEN_DM` → `POST /api/channels/dm
+  {otherUserId}` (sunucuda idempotent) → dönen kanal. Ben ve pasif kullanıcılar listede yok.
+- Gözlemci olunan **gruplar ve şube hatları** listede kalır (kullanıcı kararı, 8 Ara 2026).
+- **Tek uçuş:** yazışma açılırken ikinci tık yok sayılır (iki DM / iki gönderim olmasın).
 
 ### 4.3 Direkt gönder
 `SEND_SHOT` → `POST /api/upload/file` → her kanala `POST /api/channels/:id/messages`
@@ -141,7 +161,7 @@ Uzantı GÖNDERMEZ. `STAGE_SHOT` → `stageToComposer()`:
 `openEmbedWidget(tabId)` host sayfasındaki **`LiveChatMessaging.open()`'ı MAIN dünyada**
 çağırır → gömülü mesajlaşma widget'ı otomatik açılır, kullanıcı sohbeti görür.
 
-> **Önemli:** `openSentChat()` artık YENİ chat.cyp.world sekmesi AÇMAZ (gömülü kullanıcıda
+> **Önemli:** `openSentChat()` artık YENİ panel sekmesi AÇMAZ (gömülü kullanıcıda
 > login'e atıyordu) — yalnız zaten açık standalone paneli odaklar.
 
 ---
@@ -172,6 +192,11 @@ export AMO_JWT_ISSUER="user:..." AMO_JWT_SECRET="..."    # addons.mozilla.org �
 npm run release -- --dry-run     # yalnız kontrol
 npm run release                  # patch | minor | major | 1.2.3
 ```
+**Yayından önce Firefox'ta elle dene (5 dk):** e2e yalnız Chrome'da koşar; Firefox kurulumları `updates.json`
+canlıya çıktığı an kendiliğinden güncellenir ve AMO imzası geri alınamaz (hata = yeni sürüm). `about:debugging` →
+"Geçici eklenti yükle" → `src/manifest.json`; sırayla: yakala → kalem/yazı/yazı tipi menüsü → bulanıklaştır + gizle →
+tekerlekle yakınlaştır → kişiye gönder.
+
 `scripts/release.mjs` sırası:
 1. **Ön kontrol** (hiçbir şey değişmeden): `main` dalı, temiz ağaç, `origin`'le güncel, etiket yok,
    `gh` oturumu, AMO anahtarı → `npm run check` (test + lint).
@@ -218,7 +243,7 @@ Non-admin için tek-tık + oto-güncelleme yolu = **mağaza (unlisted)**:
 
 Chat, `messaging-loader.js` + iframe ile başka sisteme gömülür:
 ```html
-<script src="https://chat.cyp.world/messaging-loader.js"></script>
+<script src="https://chat-panel.cypplus.com/messaging-loader.js"></script>
 <script>
   LiveChatMessaging.init({
     token: '<casiyer JWT — host SUNUCUSU messaging-sso ile üretir>',
@@ -229,7 +254,7 @@ Chat, `messaging-loader.js` + iframe ile başka sisteme gömülür:
   });
 </script>
 ```
-- **Token kaynağı:** host'un SUNUCUSU `POST https://chat-api.cyp.world/api/auth/messaging-sso`'yu
+- **Token kaynağı:** host'un SUNUCUSU `POST https://chat-panel-api.cypplus.com/api/auth/messaging-sso`'yu
   `X-Messaging-Sso-Key` ile çağırır. **`MESSAGING_SSO_SECRET` ASLA tarayıcıya inmez.**
 - Üçüncü-taraf iframe → storage **partitioned**; embed token'ı **sessionStorage**'da tutulur
   (panel `localStorage`'ıyla çakışmaz).
@@ -246,7 +271,10 @@ Embed'in login sayfası + refresh cookie'si YOK → tek 401 oturumu öldürmemel
 ## 9. Roller
 
 Uzantı **rol-agnostik** — rol mantığı YOK. Erişim kararı tamamen backend'de:
-- `GET /api/channels` → kullanıcının görebildiği sohbetler (rol + üyelik).
+- `GET /api/channels` → kullanıcının görebildiği sohbetler (rol + üyelik). super_admin'e başkalarının
+  DM'leri de gelir (gözetim) — eklenti bunları hedef YAPMAZ (§4.2b, E10).
+- `GET /api/users` → kişi listesi (`@Roles admin, agent, casiyer`; super_admin hepsini kapsar).
+- `POST /api/channels/dm` → iki kişilik DM'i bul ya da aç (idempotent).
 - `POST /api/channels/:id/messages` → RolesGuard izin verir/403.
 
 Backend'de mesajlaşmaya izinli roller: `casiyer, admin, super_admin, agent`
@@ -263,7 +291,7 @@ Yeni LIVECHAT rolü eklerken: (A) `user.entity.ts` enum + migration, (B) MESSAGI
 | Chrome'da uzantı kırık (service worker yok) | `src/` klasörünü yükle (kök değil). Chrome 121 altı tek-manifest kalıbını desteklemez |
 | "Oturum bulunamadı" ama panelde girişliyim | Panel adresi güvenilen listede değil → Ayarlar → Ek adresler'e ekle |
 | "Bağlanamadı." | Chat oturumu açık değil → panel/embed'de girişli ol |
-| Gönderince login'e atıyordu | (Çözüldü) `openSentChat` artık chat.cyp.world sekmesi açmıyor |
+| Gönderince login'e atıyordu | (Çözüldü) `openSentChat` artık panel sekmesi açmıyor |
 | "T" metin aracı işlevsiz | (Çözüldü) input blur'u erteleme ile düzeltildi |
 | Firefox eski izinler görünüyor | Eklentiyi tamamen Kaldır + restart + yeni .xpi |
 | `--release` "kırık release" | (Çözüldü) ön-kontrol: yetki yoksa sürüm artmadan durur |
@@ -276,7 +304,8 @@ Yeni LIVECHAT rolü eklerken: (A) `user.entity.ts` enum + migration, (B) MESSAGI
 
 ```bash
 npm test && npm run lint           # her değişiklikten sonra
-npm run test:e2e                   # gerçek Chrome'da uçtan uca (google-chrome ≥126; 4200/8798/3010/3999 boş)
+npm run test:e2e                   # gerçek Chrome'da uçtan uca (google-chrome ≥126; 4200/8796/8797/8798/3010/3999 boş)
+                                   # 3010 = lokal agent-api'nin de portu: açıksa test "3010 portu dolu" der — sunucuyu kapat ya da işin bitince koştur
 npm run build                      # dist/ altına src/'nin zip'i
 npm run release -- --dry-run       # yayına hazır mı? (hiçbir şey değiştirmez)
 npm run release                    # sürüm + imza + GitHub release + push (patch | minor | major | 1.2.3)

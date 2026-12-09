@@ -19,6 +19,12 @@ göndermeni sağlar. Ayrı bir program açmana gerek yok.
 1. `about:debugging` → **Bu Firefox** → **Geçici Eklenti Yükle** → `src/manifest.json` dosyasını seç.
 2. (Kalıcı kurulum için BT ekibine danış — imzalı sürüm gerekir.)
 
+**Hassas veriler kendiliğinden gizlenir.** Yakaladığın sayfada IBAN, kart numarası,
+TC kimlik, cep telefonu, e-posta ya da şifre alanı varsa editör açılırken üstleri siyah
+kutuyla örtülür; altta "🛡 N hassas alan gizlendi" yazar. Göstermek istersen: hepsi için
+**Ctrl+Z**, tek biri için **Gizle (B)** aracını seçip kutuya tıkla. Elle gizlemek için de
+aynı araçla sürükle. (Bulanıklaştırma yerine düz kutu: bulanık yazı geri okunabiliyor.)
+
 **Hesabın yok mu? Sorun değil.** Uzantı tek başına bir ekran görüntüsü aracı olarak da
 çalışır: yakala → işaretle/gizle → **⭳ İndir** (bilgisayara PNG) ya da **⧉ Kopyala** (panoya).
 Giriş yapmamışsan ana düğme (mavi, Enter) otomatik olarak **İndir** olur. Dosya adı sayfa
@@ -51,22 +57,32 @@ Hiç sürüklemezsen tüm görünür alan alınır. Vazgeçmek için **Esc**.
 
 ## 3) İşaretleme ve gizleme
 
-Yakaladıktan sonra düzenleme ekranı açılır. Üstteki araçlar:
+Yakaladıktan sonra düzenleme ekranı açılır. Üstteki çubukta araçlar, hemen altındaki çubukta
+**seçili aracın ayarları** durur (yalnız o araca uyanlar görünür).
 
-| Araç | İşlev |
+| Araç (kısayol) | İşlev |
 |------|-------|
-| ✏️ Kalem | Serbest çizim |
-| 🖍️ Fosforlu | Yarı saydam vurgu |
-| ↗ Ok | İşaret oku |
-| ▭ Dikdörtgen | Çerçeveleme |
-| ◯ Daire | Daire/elips |
-| **T** Metin | Tıkla, yaz, **Enter** (vazgeç: Esc) |
-| ① Adım | Tıkladıkça **1, 2, 3…** numaralı rozet bırakır |
-| 🌫️ **Blur** | Sürüklediğin alanı **bulanıklaştırır** — müşteri bilgisi, token gibi **hassas verileri gizlemek için** |
+| Seç ve düzenle (**V**) | Bir şekle tıkla: **taşı**, köşesinden **boyutlandır** (metin, numara ve kalem dahil), rengini/kalınlığını/stilini değiştir. Üst üste binen şekillerde **aynı yere tekrar tıkla**: alttakini seçer. **[ / ]** arkaya/öne al · **Delete** sil · **Ctrl+D** çoğalt · **ok tuşları** kaydır (Shift ile 10×) · **Esc** seçimi bırak |
+| Kalem (**P**) | Serbest çizim. 5 çeşit: **düz**, **fırça** (hızlı çizdiğin yer incelir), **keçeli**, **neon** (parlayan), **noktalı** |
+| Fosforlu (**H**) | Yarı saydam vurgu |
+| Ok (**A**) | Tek uçlu, çift uçlu ya da **eğri** ok (eğriyi ortadaki noktadan bükersin) |
+| Düz çizgi (**L**) | Ok başı olmayan çizgi |
+| Kutu (**R**) · Daire (**O**) | İçi boş, **yarı saydam** ya da dolu; düz ya da **kesik** çizgi; kutuda **keskin** ya da **yuvarlak** köşe |
+| Metin (**T**) | Tıkla, yaz, **Enter** (vazgeç: Esc) — yazı, çizileceği yerde ve seçtiğin yazı tipi/boy/renkle yazılır. 8 yazı tipi (düz, zarif, daktilo, el yazısı, yuvarlak, başlık, süslü, samimi — menüde her biri kendi görünüşüyle), 4 boyut — ya da **köşesinden çekerek istediğin boyut**; **konturlu**, **etiket** (renkli zemin) ya da sade. **Çift tıkla: düzenle**, sürükle: taşı |
+| Numaralı adım (**N**) | Tıkladıkça **1, 2, 3…** rozet bırakır |
+| Gizle (**B**) | Alanı **düz kutuyla** örter — bulanık değil, geri okunamaz. Kutuya tıkla: kaldır |
+| Spot ışığı (**S**) | Sürüklediğin alan net kalır, **gerisi kararır ya da bulanıklaşır**. Birden çok spot olabilir |
+| Bulanıklaştır (**U**) | Sürüklediğin alanı **hafif, orta ya da güçlü** bulanıklaştırır — arka planı, dikkat dağıtan yerleri yumuşatmak için. **Hassas veri için değil:** bulanık yazı geri okunabilir, onun için **Gizle**'yi kullan |
+| Büyüteç (**Z**) | Altındaki görüntüyü daire içinde **2×, 3× ya da 4×** büyütür; taşıyınca yeni yeri büyütür |
 
-- Sağdaki **renk** ve **kalınlık** (ince/orta/kalın) seçilebilir.
-- **↶ Geri al** / **↷ İleri al** ile düzeltebilirsin.
-- Hiçbir şey çizmek zorunda değilsin → doğrudan **Devam →**.
+- **Renkler:** 8 hazır renk + **özel renk** (renk tekerleği).
+- **Saydamlık:** kalem, ok, çizgi, kutu, daire, metin ve numarada **%100 / %70 / %40** Seçtiğin saydamlık o oturumda geçerlidir; editör her açılışta **%100** ile başlar (renk, kalınlık, yazı tipi gibi diğer ayarlar hatırlanır).
+- Yeni çizdiğin şekil **seçili gelir**: köşesinden hemen büyütebilir, rengini değiştirebilirsin.
+- **Fotoğrafı yakınlaştır:** **fare tekerleği** (imlecin olduğu yere), **Ctrl +** / **Ctrl −**, çubuktaki **− % +**; yüzdeye tıkla ya da **Ctrl+0**: sığdır. Tekerlek yakınlaştırdığı için **kaydırmak için Boşluk basılıyken sürükle** (ya da orta tuşla sürükle; Shift+tekerlek yana kaydırır). Çıktı görselin boyu değişmez.
+- **Shift** basılıyken: kutu **kare**, daire **tam daire**, ok/çizgi **45°'lik açılar**.
+- Seçtiğin araç ve ayarlar **hatırlanır**: bir sonraki ekran görüntüsünde hazır gelir.
+- **Geri al** (Ctrl+Z) / **İleri al** (Ctrl+Shift+Z) her işlemi geri alır: çizme, taşıma, silme, renk değiştirme.
+- Hiçbir şey çizmek zorunda değilsin → doğrudan **Sohbete gönder** ya da **İndir**.
 
 ---
 
@@ -81,7 +97,9 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki araçlar:
 **Sohbet seçme:**
 - **Tek sohbete:** sohbetin **üstüne tıkla** (moda göre onaya düşer ya da anında gider).
 - **Birden çok sohbete:** sağ üstteki **⊕ Çoklu seç**'e bas → sohbetlere tıklayarak işaretle (**Ctrl/Shift + tık** da olur) → **"Seçilenlere gönder (N)"**. Çoklu gönderim her zaman **anında** iletilir.
-- **Son** başlığı altında en son gönderdiğin sohbetler kısayol olarak çıkar; üstteki kutudan **arayabilirsin**.
+- Liste dört bölümdür: **Son** (en son gönderdiklerin) · **Kişiler** (yazabileceğin herkes, şubesiyle) · **Gruplar** · **Şube hatları**. Üstteki kutudan ada, e-postaya ya da **şube adına** göre arayabilirsin.
+- Bir **kişiye** tıklamak görseli **seninle o kişi arasındaki** yazışmaya gönderir; daha önce yazışmadıysanız yazışma o an açılır.
+- Başkalarının birebir yazışmaları (süper admin panelde görebilir) bu listede **hiç yer almaz**: ekran görüntüsü yanlışlıkla başkasının özel yazışmasına düşmesin.
 
 **Görsele ek olarak:**
 - **Not** kutusuna yazdığın mesaj görselle birlikte gider (onayla modunda kutuya önceden yazılır).
@@ -98,7 +116,7 @@ Yakaladıktan sonra düzenleme ekranı açılır. Üstteki araçlar:
 - Adım adım anlatım için **① Adım** rozetlerini kullan: "1'e tıkla, sonra 2'ye…".
 - Uzun bir form/sayfanın tamamını göndereceksen **Alt+Shift+E (tam sayfa)**.
 - Aynı görseli birden çok ekibe atacaksan **⊕ Çoklu seç** — tek seferde hepsine gider.
-- **Kısayollar (işaretleme ekranı):** `Ctrl+Z` geri · `Ctrl+Shift+Z` ileri · `P` kalem · `H` fosforlu · `A` ok · `R` dikdörtgen · `O` daire · `T` metin · `N` adım · `B` blur · `F` tam ekran · `Ctrl+C` kopyala · `Ctrl+S` indir · `Enter` devam.
+- **Kısayollar (işaretleme ekranı):** `Ctrl+Z` geri · `Ctrl+Shift+Z` ileri · `V` seç · `P` kalem · `H` fosforlu · `A` ok · `L` çizgi · `R` kutu · `O` daire · `T` metin · `N` adım · `B` gizle · `S` spot ışığı · `Z` büyüteç · `Delete` sil · `Ctrl+D` çoğalt · `[` `]` arkaya/öne · `Ctrl +` `Ctrl −` `Ctrl 0` yakınlaştır/sığdır · `F` tam ekran · `M` pencereyi büyüt/küçült (her açılış normal boyutta) · `Ctrl+C` kopyala · `Ctrl+S` indir · `Enter` devam.
 - **Tam ekran** önizlemede görsele tıkla → gerçek boyut (küçük yazıları kontrol etmek için); tekrar tıkla → sığdır.
 
 ---

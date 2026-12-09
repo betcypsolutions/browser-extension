@@ -1,0 +1,30 @@
+/* Sahneler ve tuval (kırpma + işaretleme ortak). */
+
+main { flex: 1; min-height: 0; display: flex; }
+/* min-width: 0 — flex öğesi içeriği kadar genişlemesin: yakınlaşan görsel kaydırma çubuğu açsın,
+   sayfayı sağa taşırmasın (taşınca sağ taraf kırpılıp hiç kaydırılamıyordu). */
+.stage { flex: 1; min-height: 0; min-width: 0; display: none; flex-direction: column; position: relative; }
+.stage.active { display: flex; }
+
+/* ---- Tuval: nokta ızgara, görsel ortada yüzer ---- */
+.canvas-bg {
+  /* safe: yakınlaşınca görsel taşarsa sol/üst ucu da kaydırılarak görülebilsin */
+  flex: 1; min-height: 0; min-width: 0; overflow: auto; display: flex; align-items: safe center; justify-content: safe center; padding: 1.5rem;
+  background-color: var(--canvas);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1.3px);
+  background-size: 20px 20px;
+}
+.crop-wrap, #annCanvas {
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 30px 70px -20px rgba(0, 0, 0, 0.85), 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+}
+.crop-wrap { position: relative; line-height: 0; cursor: crosshair; overflow: hidden; }
+.crop-wrap img { display: block; max-width: 100%; max-height: 100%; user-select: none; -webkit-user-drag: none; }
+.selection { position: absolute; border: 1.5px solid var(--ice); background: transparent; pointer-events: none; display: none; box-shadow: 0 0 0 9999px rgba(4, 6, 12, 0.55); }
+.dim { display: none !important; } /* seçimin gölgesi karartmayı yapıyor */
+#annCanvas { max-width: 100%; max-height: 100%; cursor: crosshair; touch-action: none; }
+#annCanvas.zoomed { max-width: none; max-height: none; flex: none; }
+.canvas-bg.pan, .canvas-bg.pan #annCanvas { cursor: grab !important; }
+/* Tek yazar anı: görsel yerine oturur. */
+.stage.active #annCanvas, .stage.active .crop-wrap { animation: land 0.42s var(--ease); }
+@keyframes land { from { opacity: 0.35; transform: translateY(6px) scale(0.985); } }

@@ -3,10 +3,27 @@ import { api } from '../shared/browser.js';
 
 export const $ = (id) => document.getElementById(id);
 
-export function flashBtn(btn, text) {
-  const orig = btn.textContent;
-  btn.textContent = text;
-  setTimeout(() => { btn.textContent = orig; }, 1400);
+/** Düğmenin yazısını kısa süre değiştir. İkonlu düğmede yalnız .lbl değişir (ikon kalır). */
+export function flashBtn(btn, text, ok = true) {
+  const el = btn.querySelector('.lbl') || btn;
+  el.dataset.orig ??= el.textContent; // art arda basışta "Kopyalandı" asıl yazı sanılmasın
+  clearTimeout(btn._flash);
+  btn.classList.remove('is-ok', 'is-err');
+  el.textContent = text;
+  btn.classList.add(ok ? 'is-ok' : 'is-err');
+  btn._flash = setTimeout(() => { el.textContent = el.dataset.orig; btn.classList.remove('is-ok', 'is-err'); }, 1400);
+}
+
+/** editor.html'deki ikon setinden bir ikon (<svg><use href="#i-ad">). */
+export function icon(name) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'i');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', '#i-' + name);
+  svg.append(use);
+  return svg;
 }
 
 // ---------- sahneler ----------
@@ -34,6 +51,14 @@ export const currentStage = () => stage;
 // kalmadığında kapanır.
 export const CLOSE_NONE = 0;     // düğme yok — akış kendi kapanır (ilerleme/başarı)
 export const CLOSE_DISMISS = 1;  // overlay kalkar, editör olduğu yerden devam eder
+/**
+ * Editör sekmesini kapat (tarayıcı yakalanan sekmeye döner). window.close() bir uzantı
+ * sekmesini her tarayıcıda kapatmayabilir; tabs API kesin.
+ */
+export async function closeEditor() {
+  try { await api.tabs.remove((await api.tabs.getCurrent()).id); } catch (_) { window.close(); }
+}
+
 export const CLOSE_WINDOW = 2;   // pencereyi kapat — geri dönülecek içerik yok
 
 export function hideOverlay() {
@@ -58,7 +83,7 @@ export function showToast(kind, content, closeMode = CLOSE_NONE) {
     const btn = document.createElement('button');
     btn.className = 'btn btn-ghost';
     btn.textContent = closeMode === CLOSE_WINDOW ? 'Kapat' : '← Geri dön';
-    btn.onclick = closeMode === CLOSE_WINDOW ? () => window.close() : hideOverlay;
+    btn.onclick = closeMode === CLOSE_WINDOW ? closeEditor : hideOverlay;
     act.appendChild(btn);
     t.appendChild(act);
   }
@@ -82,7 +107,7 @@ function fromTemplate(id) {
 // ---------- oturum / izin ----------
 // Oturum/izin sorunu. İki durum:
 //  (a) needsPermission → Firefox MV3'te "tüm siteler" host izni verilmemiş; gömülü
-//      chat iframe'inden (chat.cyp.world) token okunamıyor → "İzin Ver" butonu göster,
+//      chat iframe'inden (chat-panel.cypplus.com) token okunamıyor → "İzin Ver" butonu göster,
 //      kullanıcı jestiyle permissions.request çağır, verilince işlemi tekrar dene.
 //  (b) izin var ama token yok → kullanıcı chat'e giriş yapmamış.
 // "İzin Ver" düğmesini bir kaba bağlar. Overlay ve satır içi uyarı aynı akışı

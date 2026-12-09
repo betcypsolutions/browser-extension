@@ -11,7 +11,8 @@ function say(text, isErr) {
 }
 
 async function load() {
-  const r = await api.storage.local.get([LOCAL.apiBase, LOCAL.extraPanels]);
+  const r = await api.storage.local.get([LOCAL.apiBase, LOCAL.extraPanels, LOCAL.autoMask]);
+  $('autoMask').checked = !!r[LOCAL.autoMask];
   $('apiBase').value = r[LOCAL.apiBase] || '';
   $('extra').value = (r[LOCAL.extraPanels] || []).join('\n');
   for (const o of Object.keys(KNOWN_PANELS)) {
@@ -32,7 +33,7 @@ $('save').onclick = async () => {
   if (bad.length) { say('Geçersiz adres: ' + bad.join(', '), true); return; }
   const extra = [...new Set(lines.map(normalizeOrigin))];
 
-  await api.storage.local.set({ [LOCAL.apiBase]: apiBase, [LOCAL.extraPanels]: extra });
+  await api.storage.local.set({ [LOCAL.apiBase]: apiBase, [LOCAL.extraPanels]: extra, [LOCAL.autoMask]: $('autoMask').checked });
   $('extra').value = extra.join('\n');
   say('✓ Kaydedildi' + (apiBase ? ' (API elle: ' + apiBase + ')' : ' (API otomatik)'));
 };

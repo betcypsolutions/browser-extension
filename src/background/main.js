@@ -10,7 +10,7 @@ import { api } from '../shared/browser.js';
 import { MSG, ERR_AUTH } from '../shared/contract.js';
 import { captureRegion, captureFull } from './capture.js';
 import { resolveAuthAndApi, onTokenRelay, onClearAuth, hasAllUrlsPermission } from './auth.js';
-import { listChannels, sendShot } from './chat-api.js';
+import { listChannels, listUsers, openDm, sendShot } from './chat-api.js';
 import { stageToComposer, openEmbedWidget, openSentChat } from './handoff.js';
 import { setState } from './state.js';
 import { errText } from './notify.js';
@@ -48,7 +48,20 @@ const handlers = {
   async [MSG.LIST_CHANNELS]() {
     const r = await authOrError();
     if (r.error) return r.error;
-    return { ok: true, data: await listChannels(r.apiBase, r.auth.token), user: r.auth.user, apiBase: r.apiBase };
+    // Kişi listesi alınamazsa (rol izni yok) kanallar yine gelir: kişi bölümü boş kalır.
+    const [data, users] = await Promise.all([
+      listChannels(r.apiBase, r.auth.token),
+      listUsers(r.apiBase, r.auth.token).catch((e) => { console.warn('[ulak] kişi listesi alınamadı', e); return []; }),
+    ]);
+    return { ok: true, data, users, user: r.auth.user, apiBase: r.apiBase };
+  },
+
+  async [MSG.OPEN_DM](msg) {
+    if (!msg.userId) return { error: 'Kişi seçilmedi' };
+    const r = await authOrError();
+    if (r.error) return r.error;
+    try { return { ok: true, channel: await openDm(r.apiBase, r.auth.token, Number(msg.userId)) }; }
+    catch (e) { return { error: e.message || 'Yazışma açılamadı' }; }
   },
 
   async [MSG.STAGE_SHOT](msg) {

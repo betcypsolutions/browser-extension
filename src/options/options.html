@@ -22,7 +22,7 @@
   </style>
 </head>
 <body>
-  <h1>📨 Ulak Ekran Görüntüsü — Ayarlar</h1>
+  <h1><img src="../icons/icon-48.png" alt="" width="28" height="28" style="vertical-align:-7px;border-radius:7px;margin-right:6px"> Ulak Ekran Görüntüsü — Ayarlar</h1>
 
   <label for="apiBase">API adresi</label>
   <input id="apiBase" type="text" placeholder="Otomatik (boş bırak — girişli panele göre seçilir)" />
@@ -32,7 +32,7 @@
   </div>
   <div class="row">
     <button class="preset" data-v="">Otomatik</button>
-    <button class="preset" data-v="https://chat-api.cyp.world">Production</button>
+    <button class="preset" data-v="https://chat-panel-api.cypplus.com">Production</button>
     <button class="preset" data-v="http://localhost:3010">Lokal (3010)</button>
   </div>
 
@@ -45,6 +45,10 @@
   <label for="extra">Ek adresler (her satıra bir tane)</label>
   <textarea id="extra" placeholder="https://destek.ornek.com"></textarea>
   <div class="hint">Sohbet başka bir siteye gömülüyse ve oturum bulunamıyorsa, o sitenin adresini buraya ekle.</div>
+
+  <h2>Gizlilik</h2>
+  <label class="check"><input type="checkbox" id="autoMask" /> Hassas verileri otomatik gizle</label>
+  <div class="hint">Açıksa yakalanan sayfadaki IBAN, kart numarası, TC kimlik, telefon, e-posta ve şifre alanları editörde siyah kutuyla örtülü gelir (Ctrl+Z ile açılır). Elle gizlemek için editördeki Gizle (B) aracı her zaman var.</div>
 
   <button class="save" id="save">Kaydet</button>
   <div class="ok" id="ok"></div>

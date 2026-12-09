@@ -28,6 +28,21 @@ export async function listChannels(apiBase, token) {
   return (await apiCall(apiBase, token, '/api/channels', { method: 'GET' })) || [];
 }
 
+/** Yazılabilecek kişiler — panelin "yeni mesaj" penceresiyle aynı liste (GET /api/users). */
+export async function listUsers(apiBase, token) {
+  return (await apiCall(apiBase, token, '/api/users', { method: 'GET' })) || [];
+}
+
+/**
+ * Kişiyle KENDİ birebir yazışmamı aç (POST /api/channels/dm). Sunucu idempotent: varsa
+ * var olanı döndürür. Başkalarının yazışmasına asla düşmez — iki üye ben + o kişi.
+ */
+export async function openDm(apiBase, token, otherUserId) {
+  return apiCall(apiBase, token, '/api/channels/dm', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ otherUserId }),
+  });
+}
+
 /**
  * Görseli BİR KEZ yükler, aynı dosyayı seçili her sohbete mesaj olarak ekler.
  * Bir sohbet başarısız olsa da diğerleri denenir. → {sent, total, error?}

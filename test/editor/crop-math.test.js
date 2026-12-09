@@ -18,3 +18,11 @@ test('ölçek görselin gerçek genişliğinden; vw yoksa dpr', () => {
   assert.deepEqual(regionScale({ vw: 800, vh: 500, dpr: 1.3 }, 1600, 1000), { sx: 2, sy: 2 });
   assert.deepEqual(regionScale({ dpr: 1.5 }, 1, 1), { sx: 1.5, sy: 1.5 });
 });
+
+test('hassas alan kutuları kırpılmış görsele taşınır; kırpım dışı atılır', async () => {
+  const { maskRects } = await import('../../src/editor/crop-math.js');
+  const masks = { vw: 800, rects: [{ x: 110, y: 60, w: 50, h: 10, kind: 'iban' }, { x: 700, y: 500, w: 20, h: 10, kind: 'email' }] };
+  // görsel 1600 px (ölçek 2), kırpım (200,100) başlıyor, 400×200
+  assert.deepEqual(maskRects(masks, 1600, { sx: 200, sy: 100, sw: 400, sh: 200 }), [{ x: 20, y: 20, w: 100, h: 20, kind: 'iban' }]);
+  assert.deepEqual(maskRects(null, 1600, { sx: 0, sy: 0, sw: 1, sh: 1 }), []);
+});

@@ -4,13 +4,15 @@ import { api } from '../shared/browser.js';
 import { putShot } from '../shared/shot-store.js';
 import { notify, errText } from './notify.js';
 import { setState } from './state.js';
+import { LOCAL } from '../shared/contract.js';
 
 // Tarayıcı iç sayfaları — yakalama/enjeksiyon burada çalışmaz.
 const BLOCKED_URL = /^(chrome|about|edge|moz-extension|chrome-extension|view-source|devtools|data):/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // SAYFAYA ENJEKTE EDİLİR — kendi kendine yeterli olmalı.
-// Döner: {x,y,w,h,vw,vh,dpr} | 'CANCEL' | null (tıklama = görünür alanın tamamı).
+// Döner: {x,y,w,h,vw,vh,dpr} | 'FULL' (tıklama = görünür alanın tamamı) | 'CANCEL'.
+// null yalnız enjeksiyon olmayan sayfada (çağıran) → editörde elle kırpma.
 // vw/vh: görünüm genişliği — editör ölçeği görselin GERÇEK genişliğinden hesaplar
 // (dpr; tarayıcı yakınlaştırması ve Firefox'un `scale` davranışıyla birebir tutmayabilir).
 function regionSelectorInPage() {
@@ -52,7 +54,7 @@ function regionSelectorInPage() {
       const w = Math.abs(e.clientX - sx), h = Math.abs(e.clientY - sy);
       cleanup();
       // Overlay kalkmış haliyle ekran tazelensin, sonra yakala (iki kare bekle).
-      const done = () => resolve(w < 5 || h < 5 ? null : { x, y, w, h, vw: window.innerWidth, vh: window.innerHeight, dpr });
+      const done = () => resolve(w < 5 || h < 5 ? 'FULL' : { x, y, w, h, vw: window.innerWidth, vh: window.innerHeight, dpr });
       requestAnimationFrame(() => requestAnimationFrame(done));
     });
   });
@@ -77,6 +79,22 @@ async function gatherContext(tabId) {
     });
     return (res && res.result) || null;
   } catch (_) { return null; } // kısıtlı sayfa — bağlamsız devam
+}
+
+// Hassas veri konumları (content/sensitive-scan.js). Yakalamayı asla bozmaz: hata → null.
+// mode 'visible' → görünüm koordinatı · 'full' → belge koordinatı. → {vw, rects} | null
+// Ayarlar'dan açılmadıysa sayfaya hiç dokunulmaz (varsayılan KAPALI — kullanıcı kararı, 8 Ara 2026).
+async function scanSensitive(tabId, mode) {
+  try {
+    if (!(await api.storage.local.get(LOCAL.autoMask))[LOCAL.autoMask]) return null;
+    await api.scripting.executeScript({ target: { tabId }, files: ['content/sensitive-scan.js'] });
+    const [res] = await api.scripting.executeScript({
+      target: { tabId },
+      func: (m) => globalThis.__ulakScan.scan(m),
+      args: [mode],
+    });
+    return (res && res.result) || null;
+  } catch (_) { return null; } // kısıtlı sayfa — maskesiz devam, kullanıcı elle gizler
 }
 
 // captureVisibleTab saniyede ~2 çağrı sınırına takılırsa kısa bekleyip yeniden dene.
@@ -155,9 +173,21 @@ async function activeCapturableTab() {
   return tab;
 }
 
+// Editör KENDİ penceresinde açılır (kapat/küçült düğmeleriyle — kullanıcı kararı; sekme
+// denendi, geri alındı). Ekrana yayma editörün içinden de denenir (editor/window-fit.js).
+//
+// Her tarayıcıda 'popup' pencere: sekme/adres çubuğu yok, verilen boyutta açılır.
+// Firefox'ta bir süre 'normal' pencere denendi (popup'ı Linux pencere yöneticisi büyütmüyor:
+// başlığa çift tık, □, kenardan çekme çalışmıyor). Bedeli ağır çıktı: sekme çubuğuyla "yeni sekme"
+// gibi görünüyordu ve Firefox son pencere büyükse onu da büyük açıyordu. Kullanıcı kararı
+// (8 Ara 2026): popup; büyütme editördeki düğme/M ile (window-fit.js boyut vererek büyütür).
+
 async function openEditor(shot) {
   const id = await putShot(shot);
-  await api.windows.create({ url: api.runtime.getURL('editor/editor.html?id=' + encodeURIComponent(id)), type: 'popup', width: 980, height: 760 });
+  await api.windows.create({
+    url: api.runtime.getURL('editor/editor.html?id=' + encodeURIComponent(id)),
+    type: 'popup', width: 1100, height: 780,
+  });
 }
 
 /** Bölge (ya da tıklamayla görünür alanın tamamı). */
@@ -178,6 +208,8 @@ export async function captureRegion() {
     await openEditor({
       dataUrl,
       region: region && typeof region === 'object' ? region : null,
+      full: region === 'FULL', // tıklama: görüntü zaten nihai → doğrudan işaretleme
+      masks: await scanSensitive(tab.id, 'visible'),
       sourceTitle: tab.title || '',
       context: await gatherContext(tab.id),
     });
@@ -192,7 +224,9 @@ export async function captureFull() {
     if (!tab) return;
     await notify('Tam sayfa yakalanıyor…', 'Sayfa kaydırılıp birleştiriliyor, birkaç saniye sürebilir.');
     const dataUrl = await captureFullPage(tab);
-    await openEditor({ dataUrl, region: null, full: true, sourceTitle: tab.title || '', context: await gatherContext(tab.id) });
+    // Kaydırma bittikten SONRA: tembel yüklenen içerik de artık sayfada.
+    const masks = await scanSensitive(tab.id, 'full');
+    await openEditor({ dataUrl, region: null, full: true, masks, sourceTitle: tab.title || '', context: await gatherContext(tab.id) });
   } catch (e) {
     await notify('Tam sayfa yakalama başarısız', errText(e));
   }

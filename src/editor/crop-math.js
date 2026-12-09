@@ -22,3 +22,21 @@ export function regionScale(region, naturalW, naturalH) {
   const d = region.dpr || 1;
   return { sx: d, sy: d };
 }
+
+/**
+ * Sayfada bulunan hassas alanları (CSS px, content/sensitive-scan.js) kırpılmış görselin
+ * piksellerine çevirir. crop: görseldeki kırpma dikdörtgeni {sx,sy,sw,sh}.
+ * Kırpım dışında kalanlar atılır. Ölçek görselin gerçek genişliğinden (bkz. regionScale).
+ */
+export function maskRects(masks, naturalW, crop) {
+  if (!masks || !masks.vw || !Array.isArray(masks.rects)) return [];
+  const k = naturalW / masks.vw;
+  const out = [];
+  for (const r of masks.rects) {
+    const x = Math.floor(r.x * k) - crop.sx, y = Math.floor(r.y * k) - crop.sy;
+    const w = Math.ceil(r.w * k), h = Math.ceil(r.h * k);
+    if (x + w <= 0 || y + h <= 0 || x >= crop.sw || y >= crop.sh) continue;
+    out.push({ x, y, w, h, kind: r.kind });
+  }
+  return out;
+}
