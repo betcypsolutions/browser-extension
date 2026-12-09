@@ -297,6 +297,9 @@ Yeni LIVECHAT rolü eklerken: (A) `user.entity.ts` enum + migration, (B) MESSAGI
 | `--release` "kırık release" | (Çözüldü) ön-kontrol: yetki yoksa sürüm artmadan durur |
 | 504 Gateway Timeout | Backend/nginx tarafı (frontend değil) |
 | `latest/download/...` 404 (yeni release sonrası) | GitHub CDN eski 404'ü kısa süre cache'ler → birkaç dk'da düzelir |
+| `npm run release` imzada 403 "accept … Distribution Agreement" | Kod değil hesap: AMO'ya anahtarın sahibi hesapla gir → [API key sayfası](https://addons.mozilla.org/en-US/developers/addon/api/key/) → sözleşmeyi onayla → tekrar `npm run release`. **Revoke/regenerate'e basma** (eski anahtar çalışır). Script imza düşünce manifesti geri alır, yarım yayın kalmaz |
+| `install.html` 404 | GitHub Pages kapalı → Settings → Pages → main / root (ya da `gh api -X POST repos/betcypsolutions/browser-extension/pages -f 'source[branch]=main' -f 'source[path]=/'`) |
+| lint uyarısı `MISSING_DATA_COLLECTION_PERMISSIONS` | Açık iş: Mozilla ileride zorunlu kılacak. Görüntü sunucuya gittiği için `["none"]` yanlış beyan olabilir — kategoriler bilinçli seçilmeli. İmza bu yüzden düşerse öncelik |
 
 ---
 

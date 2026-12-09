@@ -62,7 +62,7 @@ Alternatif: Firefox **ESR/Developer Edition** + `xpinstall.signatures.required=f
 gh auth login                                   # bir kez
 export AMO_JWT_ISSUER="user:..." AMO_JWT_SECRET="..."   # addons.mozilla.org → Manage API Keys
 npm run release -- --dry-run                    # yalnız kontrol: neyin eksik olduğunu listeler
-npm run release                                 # patch (1.0.13 → 1.0.14); minor | major | 1.4.2
+npm run release                                 # patch (1.0.14 → 1.0.15); minor | major | 1.4.2
 ```
 
 **Önce Firefox'ta elle dene** (e2e yalnız Chrome'da; Firefox oto-güncellenir, AMO imzası geri alınmaz) — adımlar: `docs/DOKUMANTASYON.md` §6.
